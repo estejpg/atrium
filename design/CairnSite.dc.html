@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cairn — library site, work page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.s{--bg:#ECEAE5;--ink:#262826;--ink2:#3A3C3A;--mute:#686A65;--line:#D8D5CE;--chip:#E2E0DA;--sel:#DEDCD5;--btn:#283436;--btnInk:#F3F2ED;--thumb:#E3E1DB;--paper:#F4F3EF}
+.s.dark{--bg:#171817;--ink:#E6E5E0;--ink2:#CFCEC9;--mute:#9A9C96;--line:#2D2F2C;--chip:#222421;--sel:#262825;--btn:#E6E5E0;--btnInk:#171817;--thumb:#212320;--paper:#2A2C29}
+.s a{color:var(--ink);text-decoration:none}
+.s a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.s .nav a:hover,.s .nav button:hover{text-decoration:none;background:var(--sel)}
+.s .dith{transition:filter .4s ease,opacity .6s ease}
+.s.dark .dith{filter:invert(.9)}
+.s ::placeholder{color:var(--mute)}
+.s .rise{animation:rise .8s cubic-bezier(.2,.6,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.s .only-sm{display:none}
+@media (prefers-reduced-motion:reduce){.s .rise{animation:none}}
+@media (max-width:1180px){.s .rail{display:none}}
+@media (max-width:860px){
+.s{flex-direction:column}
+.s .left{width:auto;border-right:0;border-bottom:1px solid var(--line);padding:14px 18px}
+.s .hide-sm{display:none}
+.s .only-sm{display:flex}
+.s .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.s .meta>div:nth-child(3){border-left:0;padding-left:0}
+.s .center{border-right:0}
+}
+</style>
+</helmet>
+<div class="s {{mode}}" style="min-height: 100vh; display: flex; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.45; transition: background .4s ease, color .4s ease">
+
+<aside class="left" aria-label="Library" style="width: 266px; flex: none; box-sizing: border-box; border-right: 1px solid var(--line); padding: 28px 24px 24px 32px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="#" aria-label="Cairn, home" style="display: flex; align-items: center; gap: 10px"><img class="dith" src="/_blob/708bb8e4d146af463bdb001d4a670ac9" alt="" style="width: 30px; height: 30px; object-fit: contain"><span class="only-sm" style="font-weight: 500">Cairn</span></a>
+<button type="button" class="hide-sm" aria-label="Hide sidebar" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--mute); cursor: pointer; border-radius: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="12" height="10" rx="1.5"></rect><path d="M6 3v10"></path></svg></button>
+<button type="button" class="only-sm" aria-label="Open menu" style="min-height: 40px; padding: 0 14px; background: var(--chip); border: 0; border-radius: 6px; color: var(--ink); font: inherit; cursor: pointer; align-items: center">Menu</button>
+</div>
+<p class="hide-sm" style="margin: 0; color: var(--mute); font-size: 15px; line-height: 1.32"><span style="color: var(--ink)">Cairn</span> is a quiet library of Scripture, creeds, councils, catechisms and the Summa, set for reading in English, Greek, Hebrew and Latin.</p>
+<a href="#" class="hide-sm" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; font-size: 13.5px; text-decoration: none">Start reading <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+<div class="hide-sm" style="display: flex; gap: 4px; margin-top: 6px">
+<button type="button" onClick="{{expandAll}}" aria-label="Expand all" style="width: 26px; height: 26px; background: none; border: 0; color: var(--ink2); cursor: pointer; padding: 0"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5v13M5 4.5l3-3 3 3M5 11.5l3 3 3-3M3.5 8h9"></path></svg></button>
+<button type="button" onClick="{{collapseAll}}" aria-label="Collapse all" style="width: 26px; height: 26px; background: none; border: 0; color: var(--ink2); cursor: pointer; padding: 0"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5v4.5M5 3.5 8 6l3-2.5M8 14.5V10M5 12.5 8 10l3 2.5M3.5 8h9"></path></svg></button>
+<button type="button" aria-label="Search the library" style="width: 26px; height: 26px; background: none; border: 0; color: var(--ink2); cursor: pointer; padding: 0"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3.5 3.5"></path></svg></button>
+</div>
+<nav class="nav hide-sm" aria-label="Collections" style="display: flex; flex-direction: column; margin-top: -10px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 4px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2.5 7.5 8 3l5.5 4.5V13a.5.5 0 0 1-.5.5H9.5V10h-3v3.5H3a.5.5 0 0 1-.5-.5z"></path></svg>Home</a>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<button type="button" onClick="{{g.toggle}}" aria-expanded="{{g.exp}}" style="display: flex; align-items: center; gap: 8px; padding: 5px 6px; border: 0; background: none; color: var(--mute); font: inherit; cursor: pointer; text-align: left; border-radius: 4px">
+<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"></rect><path d="{{g.sign}}"></path></svg>{{g.label}}</button>
+<sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+<ul style="list-style: none; margin: 0 0 0 12px; padding: 0 0 0 6px; border-left: 1px solid var(--line); display: flex; flex-direction: column">
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="3">
+<li><a href="#" onClick="{{i.pick}}" aria-current="{{i.cur}}" style="display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; {{i.style}}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.icon}}"></path></svg>{{i.label}}</a></li>
+</sc-for>
+</ul>
+</sc-if>
+</sc-for>
+</nav>
+<div class="hide-sm" style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 24px">
+<div style="display: flex; gap: 12px; color: var(--ink2)">
+<a href="#" aria-label="RSS feed of new texts"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a6 6 0 0 1 6 6M3 3a10 10 0 0 1 10 10"></path><circle cx="3.6" cy="12.4" r=".9" fill="currentColor"></circle></svg></a>
+<a href="#" aria-label="Source code"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path></svg></a>
+<a href="#" aria-label="Email"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3.5" width="12" height="9" rx="1.2"></rect><path d="m2.5 4.5 5.5 4 5.5-4"></path></svg></a>
+</div>
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: var(--chip); color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="{{themeIcon}}"></path></svg></button>
+</div>
+</aside>
+
+<main class="center" style="flex: 1 1 auto; min-width: 0; border-right: 1px solid var(--line)">
+<div style="max-width: 780px; margin: 0 auto; padding: 56px 32px 72px">
+<div style="display: flex; justify-content: center; margin-bottom: 18px"><img class="dith rise" src="{{w.img}}" alt="{{w.alt}}" style="width: min(600px, 100%); height: auto"></div>
+<p class="rise" style="margin: 0 0 8px; display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 13px; animation-delay: .05s"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{w.icon}}"></path></svg>{{w.kick}}</p>
+<h1 class="rise" style="margin: 0; font-weight: 400; font-size: clamp(28px, 3.2vw, 34px); line-height: 1.15; letter-spacing: -.02em; color: var(--ink); animation-delay: .1s">{{w.title}}</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px">
+<a href="#" style="display: inline-flex; align-items: center; gap: 8px; background: var(--btn); color: var(--btnInk); border-radius: 3px; padding: 0 13px; min-height: 34px; font-size: 15px; text-decoration: none">{{w.primary}} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11 11 5M6 5h5v5"></path></svg></a>
+<a href="#" style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 3px; padding: 0 12px; min-height: 32px; font-size: 15px; text-decoration: none"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h6"></path></svg>{{w.secondary}}</a>
+</div>
+<div class="meta" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 0; margin-top: 40px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+<sc-for list="{{w.meta}}" as="m" hint-placeholder-count="4">
+<div style="padding: 0 16px; {{m.edge}}"><p style="margin: 0; font-size: 12.5px; color: var(--mute)">{{m.k}}</p><p style="margin: 2px 0 0; font-size: 14px; color: var(--ink)">{{m.v}}</p></div>
+</sc-for>
+</div>
+<div style="columns: 2 260px; column-gap: 34px; margin-top: 32px; font-size: 15px; line-height: 1.48; color: var(--ink2)">
+<sc-for list="{{w.paras}}" as="p" hint-placeholder-count="5"><p style="margin: 0 0 14px; break-inside: avoid">{{p}}</p></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px">
+<sc-for list="{{w.thumbs}}" as="t" hint-placeholder-count="2">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="width: 228px; height: 150px; background: var(--thumb); border-radius: 2px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden">
+<div style="width: 170px; height: 120px; background: var(--paper); border-radius: 3px 3px 0 0; box-shadow: 0 1px 2px rgba(0,0,0,.08); padding: 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{t.lines}}" as="l" hint-placeholder-count="7"><span style="display: block; height: 3px; border-radius: 2px; background: var(--line); width: {{l.w}}%; margin-left: {{l.x}}%; {{l.tone}}"></span></sc-for>
+</div>
+</div>
+<figcaption style="font-size: 12.5px; color: var(--mute)">{{t.cap}}</figcaption>
+</figure>
+</sc-for>
+</div>
+<p style="margin: 40px 0 0; font-size: 12.5px; color: var(--mute)">{{w.source}}</p>
+</div>
+</main>
+
+<aside class="rail" aria-label="Updates and help" style="width: 268px; flex: none; display: flex; flex-direction: column">
+<section style="padding: 32px 24px 28px; border-bottom: 1px solid var(--line)">
+<h2 style="margin: 0 0 18px; font-size: 15px; font-weight: 400; color: var(--ink)">Recently added</h2>
+<ol style="list-style: none; margin: 0; padding: 0; position: relative">
+<sc-for list="{{updates}}" as="u" hint-placeholder-count="3">
+<li style="position: relative; padding: 0 0 18px 16px">
+<span aria-hidden="true" style="position: absolute; left: 3px; top: 12px; bottom: -6px; width: 1px; background: {{u.lineBg}}"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 6px; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; {{u.dot}}"></span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12.5px; border: 1px solid var(--line); background: var(--chip); border-radius: 3px; padding: 1px 6px; color: var(--ink)">{{u.tag}}</span><span style="font-size: 12.5px; color: var(--mute)">{{u.date}}</span></div>
+<p style="margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--mute)">{{u.text}}</p>
+</li>
+</sc-for>
+</ol>
+</section>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 200px"><img class="dith" src="/_blob/708bb8e4d146af463bdb001d4a670ac9" alt="" style="width: 70px; height: 70px; opacity: .45"></div>
+<section style="padding: 0 16px 18px; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; background: var(--chip); border-radius: 3px; padding: 10px 12px; font-size: 15px; line-height: 1.3; color: var(--mute)">Ask about a text, find a passage, or go straight to a reference like Jn 1:1.</p>
+<form style="display: flex; gap: 8px; margin: 0">
+<button type="button" aria-label="Attach a passage" style="width: 34px; height: 34px; flex: none; border: 1px solid var(--line); background: none; border-radius: 3px; color: var(--mute); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2.5v11M2.5 8h11"></path></svg></button>
+<label for="ask" style="flex: 1; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 3px; padding: 0 10px; min-height: 34px; box-sizing: border-box">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ask</span>
+<input id="ask" type="text" placeholder="Ask" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); outline: none">
+<span style="font-size: 12.5px; color: var(--mute)">Cmd+Enter</span>
+</label>
+</form>
+<nav aria-label="Help" style="display: flex; justify-content: flex-end; gap: 16px; font-size: 13px; padding-top: 6px"><a href="#" style="color: var(--mute)">Help</a><a href="#" style="color: var(--mute)">Sources &amp; licences</a></nav>
+</section>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark != null ? s.dark : (this.props.dark ?? false);
+    const IMG = { cairn: '/_blob/bea292a56be2907f302f49f38d8946ed', candle: '/_blob/15e72fdb9e3261c4f0c9a2b73fe65989', book: '/_blob/fd47350ddf81c64f13aeef50a02e9056' };
+    const IC = {
+      book: 'M2.5 3.5h4A1.5 1.5 0 0 1 8 5v8.5a1 1 0 0 0-1-1H2.5zM13.5 3.5h-4A1.5 1.5 0 0 0 8 5v8.5a1 1 0 0 1 1-1h4.5z',
+      cross: 'M8 2v12M4.5 5.5h7',
+      lex: 'M4 13 8 3l4 10M5.5 9.5h5',
+      creed: 'M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3',
+      columns: 'M2.5 6 8 3l5.5 3zM3.5 7v5M6.5 7v5M9.5 7v5M12.5 7v5M2.5 13h11',
+      list: 'M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01',
+      question: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6.4 6.3a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1v.5M8 11.5v.01',
+      candle: 'M8 2c1 1.2 1.1 2.3 0 3.2C6.9 4.3 7 3.2 8 2zM6.5 6.5h3v7h-3zM4.5 13.5h7',
+      info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5v4M8 5v.01'
+    };
+    const W = {
+      summa: {
+        kick: 'Summa Theologiae', icon: IC.question, img: IMG.candle, alt: 'A lit candle beside a closed book, drawn in dots',
+        title: 'Where theology asks its questions.', primary: 'Start reading', secondary: 'Contents',
+        meta: [['Author', 'Thomas Aquinas'], ['Written', '1265–1274'], ['Divided by', 'Part · Question · Article'], ['Languages', 'Latin, English']],
+        paras: [
+          'The Summa Theologiae is Thomas Aquinas’s great teaching work: three parts and a supplement, built from questions, each broken into articles that weigh the objections before giving an answer.',
+          'On Cairn every article opens the same way: the objections, the sed contra, Thomas’s answer, then the replies. Each is its own block, so you can link to it, quote it and cite it exactly, down to “ST I, q. 2, a. 3, ad 1”.',
+          'Latin and English sit side by side or alone, as you prefer. When Thomas cites Scripture or the Fathers, hover the reference and the text appears, so you never lose your place to look something up.',
+          'The contents open a question at a time, so the whole Summa loads as quickly as a single page.'
+        ],
+        thumbs: [['Contents · Part, question, article', 'toc'], ['Article · objections to replies', 'art']],
+        source: 'Latin: Leonine edition, 1888 · English: Fathers of the English Dominican Province, 2nd ed., 1920 · Public domain'
+      },
+      john: {
+        kick: 'Gospel of John', icon: IC.book, img: IMG.book, alt: 'An open book on a stand, drawn in dots',
+        title: 'In the beginning was the Word.', primary: 'Read John 1', secondary: 'Interlinear',
+        meta: [['Testament', 'New'], ['Languages', 'Greek, English'], ['Divided by', 'Chapter · Verse'], ['Study', 'Strong’s, cross-refs']],
+        paras: [
+          'John’s Gospel opens with the Word, and Cairn lets you read that Word in the language it was written in. Switch between English, Greek, the two side by side, or an interlinear with each Greek word over its meaning.',
+          'Tap any Greek word for its Strong’s entry: the dictionary form, how it is said, and what it means. One more tap opens the full lexicon page, with every place the word appears.',
+          'Every verse has its own link and a copy-citation button. The study panel stays closed until you open it, then brings cross-references, notes and Strong’s for the verse you are on.',
+          'Chapters load as you read, so long books stay light.'
+        ],
+        thumbs: [['Reader · English and Greek', 'par'], ['Strong’s · G3056 λόγος', 'toc']],
+        source: 'English: King James Version, 1611 · Greek: Scrivener’s Textus Receptus, 1894 · Strong’s Concordance, 1890 · Public domain'
+      },
+      nicene: {
+        kick: 'Nicene Creed', icon: IC.creed, img: IMG.cairn, alt: 'A cairn of stacked stones, drawn in dots',
+        title: 'What the Church confessed together.', primary: 'Read the Creed', secondary: 'Articles',
+        meta: [['Council', 'Constantinople, 381'], ['Languages', 'Greek, Latin, English'], ['Divided by', 'Article'], ['Edition', 'Schaff, 1877']],
+        paras: [
+          'The Nicene Creed was first set down at Nicaea in 325 and completed at Constantinople in 381. It is the one creed confessed across East and West.',
+          'Cairn sets it out article by article, in Greek, Latin and English, alone or all three together. Where the Latin adds Filioque, “and the Son”, a quiet note marks the difference.',
+          'Beneath each article sit the Scriptures behind it. Hover a reference and the verse appears; copy any article as a citation in one click.'
+        ],
+        thumbs: [['Creed · three languages', 'par'], ['Article · with Scripture', 'art']],
+        source: 'Greek, Latin and English: Philip Schaff, The Creeds of Christendom, vol. II, 1877 · Public domain'
+      },
+      wcf: {
+        kick: 'Westminster Confession', icon: IC.list, img: IMG.book, alt: 'An open book on a stand, drawn in dots',
+        title: 'Doctrine, with its proofs beside it.', primary: 'Read chapter I', secondary: 'Chapters',
+        meta: [['Assembly', 'Westminster, 1646'], ['Chapters', '33'], ['Divided by', 'Chapter · Section'], ['Proofs', '1648 edition']],
+        paras: [
+          'The Westminster Confession sets out Reformed doctrine in thirty-three chapters, each divided into numbered sections, with the Assembly’s Scripture proofs marked letter by letter.',
+          'On Cairn the proof letters stay small in the text. Show the proofs and each letter opens its verses beneath the section; hover a verse and it reads itself to you.',
+          'Hide the proofs and the Confession reads as plain, continuous prose. Every section can be linked and cited, as “WCF 1.4”.'
+        ],
+        thumbs: [['Section · proof letters', 'art'], ['Chapters · I–XXXIII', 'toc']],
+        source: 'Westminster Confession of Faith, 1646, with the proof texts of 1648 · Scripture: KJV · Public domain'
+      }
+    };
+    const cur = s.cur || 'summa';
+    const open = s.open || { scripture: true, creeds: true, conf: true, aquinas: true, about: false };
+    const mkItem = (label, icon, key) => ({
+      label, icon,
+      cur: key === cur ? 'page' : 'false',
+      style: key === cur ? 'background: var(--sel)' : '',
+      pick: key ? (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ cur: key }); } : undefined
+    });
+    const G = [
+      ['scripture', 'Scripture', [mkItem('Genesis', IC.book), mkItem('Psalms', IC.book), mkItem('Gospel of John', IC.book, 'john'), mkItem('Strong’s Lexicon', IC.lex)]],
+      ['creeds', 'Creeds & Councils', [mkItem('Nicene Creed', IC.creed, 'nicene'), mkItem('Apostles’ Creed', IC.creed), mkItem('The Seven Councils', IC.columns)]],
+      ['conf', 'Catechisms & Confessions', [mkItem('Catechism', IC.cross), mkItem('Westminster Confession', IC.list, 'wcf'), mkItem('Heidelberg Catechism', IC.list)]],
+      ['aquinas', 'Aquinas', [mkItem('Summa Theologiae', IC.question, 'summa'), mkItem('Summa Contra Gentiles', IC.candle)]],
+      ['about', 'About & Sources', [mkItem('How Cairn works', IC.info), mkItem('Sources & licences', IC.info)]]
+    ];
+    const groups = G.map(([k, label, items]) => ({
+      label, items, open: !!open[k], exp: open[k] ? 'true' : 'false',
+      sign: open[k] ? 'M5.5 8h5' : 'M5.5 8h5M8 5.5v5',
+      toggle: () => { const o = Object.assign({}, open); o[k] = !o[k]; this.setState({ open: o }); }
+    }));
+    const LINES = {
+      toc: [[60, 0, 1], [80, 8], [70, 8], [74, 16], [64, 16], [70, 16], [55, 8]],
+      art: [[30, 0, 1], [90, 0], [84, 0], [30, 0, 1], [88, 0], [76, 0], [60, 0]],
+      par: [[42, 0, 1], [44, 0], [40, 0], [44, 0], [38, 0], [42, 0], [36, 0]]
+    };
+    const w0 = W[cur];
+    const w = Object.assign({}, w0, {
+      meta: w0.meta.map(([k, v], i) => ({ k, v, edge: i === 0 ? 'padding-left: 0' : 'border-left: 1px solid var(--line)' })),
+      thumbs: w0.thumbs.map(([cap, kind]) => ({ cap, lines: LINES[kind].map(([wd, x, strong]) => ({ w: wd, x, tone: strong ? 'background: var(--mute); opacity: .55' : '' })) }))
+    });
+    const updates = [
+      ['ST I-II', '28 Nov 2026', 'Prima Secundae is in: 114 questions, Latin and English.'],
+      ['Hebrew', '24 Nov 2026', 'Genesis shows full vowel points in every theme.'],
+      ['Strong’s', '19 Nov 2026', 'Tap a Greek word to open its lexicon entry.']
+    ].map(([tag, date, text], i, arr) => ({
+      tag, date, text,
+      dot: i === 0 ? 'background: var(--ink)' : 'border: 1px solid var(--mute); background: var(--bg)',
+      lineBg: i === arr.length - 1 ? 'transparent' : 'var(--line)'
+    }));
+    return {
+      mode: dark ? 'dark' : '',
+      themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      themeIcon: dark ? 'M8 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1' : 'M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      groups, w, updates,
+      expandAll: () => this.setState({ open: { scripture: true, creeds: true, conf: true, aquinas: true, about: true } }),
+      collapseAll: () => this.setState({ open: {} })
+    };
+  }
+}
+</script>
+</body>
+</html>
