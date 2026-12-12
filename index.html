@@ -1,316 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cairn — a reading library</title>
-<meta name="description" content="Cairn is a quiet library of Scripture, creeds, councils, catechisms and the Summa, set for reading in English, Greek, Hebrew and Latin.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
-<style>
-*{box-sizing:border-box}
-body{margin:0}
-.s{--bg:#ECEAE5;--ink:#262826;--ink2:#3A3C3A;--mute:#686A65;--line:#D8D5CE;--chip:#E2E0DA;--sel:#DEDCD5;--btn:#283436;--btnInk:#F3F2ED;--thumb:#E3E1DB;--paper:#F4F3EF;
-  min-height:100vh;display:flex;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;transition:background .4s ease,color .4s ease}
-.s.dark{--bg:#171817;--ink:#E6E5E0;--ink2:#CFCEC9;--mute:#9A9C96;--line:#2D2F2C;--chip:#222421;--sel:#262825;--btn:#E6E5E0;--btnInk:#171817;--thumb:#212320;--paper:#2A2C29}
-.s a{color:var(--ink);text-decoration:none}
-.s a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.s button{font:inherit;color:inherit}
-.s ::placeholder{color:var(--mute)}
-.dith{transition:filter .4s ease}
-.s.dark .dith{filter:invert(.9)}
-.icon-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink2);cursor:pointer;padding:0;border-radius:5px}
-
-/* left */
-.left{width:266px;flex:none;border-right:1px solid var(--line);padding:28px 24px 24px 32px;display:flex;flex-direction:column;gap:22px}
-.top{display:flex;align-items:center;justify-content:space-between}
-.blurb{margin:0;color:var(--mute);line-height:1.32}
-.blurb b{color:var(--ink);font-weight:400}
-.ghost{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:13.5px}
-.s .ghost:hover{text-decoration:none;border-color:var(--mute)}
-.tools{display:flex;gap:4px;margin-top:6px}
-.nav{display:flex;flex-direction:column;margin-top:-10px}
-.nav a,.nav .grp{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:4px}
-.nav .grp{border:0;background:none;color:var(--mute);cursor:pointer;text-align:left}
-.s .nav a:hover,.nav .grp:hover{text-decoration:none;background:var(--sel)}
-.nav ul{list-style:none;margin:0 0 0 12px;padding:0 0 0 6px;border-left:1px solid var(--line);display:flex;flex-direction:column}
-.nav ul a{padding:5px 8px}
-.nav a[aria-current="page"]{background:var(--sel)}
-.foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:24px}
-.foot .links{display:flex;gap:12px;color:var(--ink2)}
-.theme{background:var(--chip)!important;color:var(--ink)!important}
-
-/* center */
-.center{flex:1 1 auto;min-width:0;border-right:1px solid var(--line)}
-.inner{max-width:780px;margin:0 auto;padding:56px 32px 72px}
-.hero{display:flex;justify-content:center;margin-bottom:18px}
-.hero img{width:min(600px,100%);height:auto}
-.kick{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
-h1{margin:0;font-weight:400;font-size:clamp(28px,3.2vw,34px);line-height:1.15;letter-spacing:-.02em}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
-.primary{display:inline-flex;align-items:center;gap:8px;background:var(--btn);color:var(--btnInk)!important;border-radius:3px;padding:0 13px;min-height:34px}
-.secondary{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:3px;padding:0 12px;min-height:32px}
-.s .primary:hover,.s .secondary:hover{text-decoration:none}
-.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 0;margin-top:40px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.meta div{padding:0 16px;border-left:1px solid var(--line)}
-.meta div:first-child{padding-left:0;border-left:0}
-.meta p{margin:0}
-.meta .k{font-size:12.5px;color:var(--mute)}
-.meta .v{margin-top:2px;font-size:14px}
-.body{columns:2 260px;column-gap:34px;margin-top:32px;line-height:1.48;color:var(--ink2)}
-.body p{margin:0 0 14px;break-inside:avoid}
-.thumbs{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px}
-.thumbs figure{margin:0;display:flex;flex-direction:column;gap:8px}
-.thumbs .frame{width:228px;height:150px;background:var(--thumb);border-radius:2px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-.thumbs .page{width:170px;height:120px;background:var(--paper);border-radius:3px 3px 0 0;box-shadow:0 1px 2px rgba(0,0,0,.08);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.thumbs .page span{display:block;height:3px;border-radius:2px;background:var(--line)}
-.thumbs .page span.strong{background:var(--mute);opacity:.55}
-.thumbs figcaption,.source{font-size:12.5px;color:var(--mute)}
-.source{margin:40px 0 0}
-
-/* right */
-.rail{width:268px;flex:none;display:flex;flex-direction:column}
-.updates{padding:32px 24px 28px;border-bottom:1px solid var(--line)}
-.updates h2{margin:0 0 18px;font-size:15px;font-weight:400}
-.updates ol{list-style:none;margin:0;padding:0}
-.updates li{position:relative;padding:0 0 18px 16px}
-.updates li::before{content:"";position:absolute;left:3px;top:12px;bottom:-6px;width:1px;background:var(--line)}
-.updates li:last-child::before{display:none}
-.updates .dot{position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:50%;border:1px solid var(--mute);background:var(--bg)}
-.updates li:first-child .dot{background:var(--ink);border-color:var(--ink)}
-.updates .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
-.updates .tag{border:1px solid var(--line);background:var(--chip);border-radius:3px;padding:1px 6px}
-.updates .date{color:var(--mute)}
-.updates p{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--mute)}
-.mark-mid{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
-.mark-mid img{width:70px;height:70px;opacity:.45}
-.ask{padding:0 16px 18px;display:flex;flex-direction:column;gap:8px}
-.ask .prompt{margin:0;background:var(--chip);border-radius:3px;padding:10px 12px;line-height:1.3;color:var(--mute)}
-.ask form{display:flex;gap:8px;margin:0}
-.ask .plus{width:34px;height:34px;flex:none;border:1px solid var(--line);background:none;border-radius:3px;color:var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.ask label{flex:1;display:flex;align-items:center;border:1px solid var(--line);border-radius:3px;padding:0 10px;min-height:34px}
-.ask input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);outline:none}
-.ask .hint{font-size:12.5px;color:var(--mute)}
-.ask nav{display:flex;justify-content:flex-end;gap:16px;font-size:13px;padding-top:6px}
-.ask nav a{color:var(--mute)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* motion */
-.rise{animation:rise .8s cubic-bezier(.2,.6,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.rise{animation:none}.s,.dith{transition:none}}
-
-/* responsive */
-.only-sm{display:none}
-@media (max-width:1180px){.rail{display:none}}
-@media (max-width:860px){
-  .s{flex-direction:column}
-  .left{width:auto;border-right:0;border-bottom:1px solid var(--line);padding:14px 18px}
-  .hide-sm{display:none!important}
-  .only-sm{display:flex}
-  .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .meta div:nth-child(3){border-left:0;padding-left:0}
-  .center{border-right:0}
-  .inner{padding:32px 18px 56px}
-}
-</style>
-</head>
-<body>
-<div class="s" id="app">
-
-<aside class="left" aria-label="Library">
-  <div class="top">
-    <a href="#" aria-label="Cairn, home" style="display:flex;align-items:center;gap:10px"><img class="dith" src="assets/mark.png" alt="" width="30" height="30"><span class="only-sm" style="font-weight:500">Cairn</span></a>
-    <button type="button" class="icon-btn hide-sm" aria-label="Hide sidebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10"/></svg></button>
-    <button type="button" class="only-sm" aria-label="Open menu" style="min-height:40px;padding:0 14px;background:var(--chip);border:0;border-radius:6px;cursor:pointer;align-items:center">Menu</button>
-  </div>
-  <p class="blurb hide-sm"><b>Cairn</b> is a quiet library of Scripture, creeds, councils, catechisms and the Summa, set for reading in English, Greek, Hebrew and Latin.</p>
-  <a href="#" class="ghost hide-sm">Start reading <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-  <div class="tools hide-sm">
-    <button type="button" class="icon-btn" id="expand-all" aria-label="Expand all"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5v13M5 4.5l3-3 3 3M5 11.5l3 3 3-3M3.5 8h9"/></svg></button>
-    <button type="button" class="icon-btn" id="collapse-all" aria-label="Collapse all"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5v4.5M5 3.5 8 6l3-2.5M8 14.5V10M5 12.5 8 10l3 2.5M3.5 8h9"/></svg></button>
-    <button type="button" class="icon-btn" aria-label="Search the library"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></button>
-  </div>
-  <nav class="nav hide-sm" aria-label="Collections" id="nav"></nav>
-  <div class="foot hide-sm">
-    <div class="links">
-      <a href="#" aria-label="RSS feed of new texts"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a6 6 0 0 1 6 6M3 3a10 10 0 0 1 10 10"/><circle cx="3.6" cy="12.4" r=".9" fill="currentColor"/></svg></a>
-      <a href="#" aria-label="Source code"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg></a>
-      <a href="#" aria-label="Email"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><path d="m2.5 4.5 5.5 4 5.5-4"/></svg></a>
-    </div>
-    <button type="button" class="icon-btn theme" id="theme" aria-label="Switch to dark theme"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path id="theme-icon" d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg></button>
-  </div>
-</aside>
-
-<main class="center" id="work" aria-live="polite"></main>
-
-<aside class="rail" aria-label="Updates and help">
-  <section class="updates">
-    <h2>Recently added</h2>
-    <ol>
-      <li><span class="dot" aria-hidden="true"></span><div class="row"><span class="tag">ST I-II</span><span class="date">28 Nov 2026</span></div><p>Prima Secundae is in: 114 questions, Latin and English.</p></li>
-      <li><span class="dot" aria-hidden="true"></span><div class="row"><span class="tag">Hebrew</span><span class="date">24 Nov 2026</span></div><p>Genesis shows full vowel points in every theme.</p></li>
-      <li><span class="dot" aria-hidden="true"></span><div class="row"><span class="tag">Strong’s</span><span class="date">19 Nov 2026</span></div><p>Tap a Greek word to open its lexicon entry.</p></li>
-    </ol>
-  </section>
-  <div class="mark-mid"><img class="dith" src="assets/mark.png" alt=""></div>
-  <section class="ask">
-    <p class="prompt">Ask about a text, find a passage, or go straight to a reference like Jn 1:1.</p>
-    <form onsubmit="return false">
-      <button type="button" class="plus" aria-label="Attach a passage"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2.5v11M2.5 8h11"/></svg></button>
-      <label for="ask"><span class="sr">Ask</span><input id="ask" type="text" placeholder="Ask"><span class="hint">Cmd+Enter</span></label>
-    </form>
-    <nav aria-label="Help"><a href="#">Help</a><a href="#">Sources &amp; licences</a></nav>
-  </section>
-</aside>
-</div>
-
-<script>
-(() => {
-  const IC = {
-    book: 'M2.5 3.5h4A1.5 1.5 0 0 1 8 5v8.5a1 1 0 0 0-1-1H2.5zM13.5 3.5h-4A1.5 1.5 0 0 0 8 5v8.5a1 1 0 0 1 1-1h4.5z',
-    cross: 'M8 2v12M4.5 5.5h7',
-    lex: 'M4 13 8 3l4 10M5.5 9.5h5',
-    creed: 'M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3',
-    columns: 'M2.5 6 8 3l5.5 3zM3.5 7v5M6.5 7v5M9.5 7v5M12.5 7v5M2.5 13h11',
-    list: 'M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01',
-    question: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6.4 6.3a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1v.5M8 11.5v.01',
-    candle: 'M8 2c1 1.2 1.1 2.3 0 3.2C6.9 4.3 7 3.2 8 2zM6.5 6.5h3v7h-3zM4.5 13.5h7',
-    info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5v4M8 5v.01'
-  };
-  const IMG = { cairn: 'assets/cairn.png', candle: 'assets/candle.png', book: 'assets/book.png' };
-  const LINES = {
-    toc: [[60, 0, 1], [80, 8], [70, 8], [74, 16], [64, 16], [70, 16], [55, 8]],
-    art: [[30, 0, 1], [90, 0], [84, 0], [30, 0, 1], [88, 0], [76, 0], [60, 0]],
-    par: [[42, 0, 1], [44, 0], [40, 0], [44, 0], [38, 0], [42, 0], [36, 0]]
-  };
-  const WORKS = {
-    summa: {
-      kick: 'Summa Theologiae', icon: IC.question, img: IMG.candle, alt: 'A lit candle beside a closed book, drawn in dots',
-      title: 'Where theology asks its questions.', primary: 'Start reading', secondary: 'Contents',
-      meta: [['Author', 'Thomas Aquinas'], ['Written', '1265–1274'], ['Divided by', 'Part · Question · Article'], ['Languages', 'Latin, English']],
-      paras: [
-        'The Summa Theologiae is Thomas Aquinas’s great teaching work: three parts and a supplement, built from questions, each broken into articles that weigh the objections before giving an answer.',
-        'On Cairn every article opens the same way: the objections, the sed contra, Thomas’s answer, then the replies. Each is its own block, so you can link to it, quote it and cite it exactly, down to “ST I, q. 2, a. 3, ad 1”.',
-        'Latin and English sit side by side or alone, as you prefer. When Thomas cites Scripture or the Fathers, hover the reference and the text appears, so you never lose your place to look something up.',
-        'The contents open a question at a time, so the whole Summa loads as quickly as a single page.'
-      ],
-      thumbs: [['Contents · Part, question, article', 'toc'], ['Article · objections to replies', 'art']],
-      source: 'Latin: Leonine edition, 1888 · English: Fathers of the English Dominican Province, 2nd ed., 1920 · Public domain'
-    },
-    john: {
-      kick: 'Gospel of John', icon: IC.book, img: IMG.book, alt: 'An open book on a stand, drawn in dots',
-      title: 'In the beginning was the Word.', primary: 'Read John 1', secondary: 'Interlinear',
-      meta: [['Testament', 'New'], ['Languages', 'Greek, English'], ['Divided by', 'Chapter · Verse'], ['Study', 'Strong’s, cross-refs']],
-      paras: [
-        'John’s Gospel opens with the Word, and Cairn lets you read that Word in the language it was written in. Switch between English, Greek, the two side by side, or an interlinear with each Greek word over its meaning.',
-        'Tap any Greek word for its Strong’s entry: the dictionary form, how it is said, and what it means. One more tap opens the full lexicon page, with every place the word appears.',
-        'Every verse has its own link and a copy-citation button. The study panel stays closed until you open it, then brings cross-references, notes and Strong’s for the verse you are on.',
-        'Chapters load as you read, so long books stay light.'
-      ],
-      thumbs: [['Reader · English and Greek', 'par'], ['Strong’s · G3056 λόγος', 'toc']],
-      source: 'English: King James Version, 1611 · Greek: Scrivener’s Textus Receptus, 1894 · Strong’s Concordance, 1890 · Public domain'
-    },
-    nicene: {
-      kick: 'Nicene Creed', icon: IC.creed, img: IMG.cairn, alt: 'A cairn of stacked stones, drawn in dots',
-      title: 'What the Church confessed together.', primary: 'Read the Creed', secondary: 'Articles',
-      meta: [['Council', 'Constantinople, 381'], ['Languages', 'Greek, Latin, English'], ['Divided by', 'Article'], ['Edition', 'Schaff, 1877']],
-      paras: [
-        'The Nicene Creed was first set down at Nicaea in 325 and completed at Constantinople in 381. It is the one creed confessed across East and West.',
-        'Cairn sets it out article by article, in Greek, Latin and English, alone or all three together. Where the Latin adds Filioque, “and the Son”, a quiet note marks the difference.',
-        'Beneath each article sit the Scriptures behind it. Hover a reference and the verse appears; copy any article as a citation in one click.'
-      ],
-      thumbs: [['Creed · three languages', 'par'], ['Article · with Scripture', 'art']],
-      source: 'Greek, Latin and English: Philip Schaff, The Creeds of Christendom, vol. II, 1877 · Public domain'
-    },
-    wcf: {
-      kick: 'Westminster Confession', icon: IC.list, img: IMG.book, alt: 'An open book on a stand, drawn in dots',
-      title: 'Doctrine, with its proofs beside it.', primary: 'Read chapter I', secondary: 'Chapters',
-      meta: [['Assembly', 'Westminster, 1646'], ['Chapters', '33'], ['Divided by', 'Chapter · Section'], ['Proofs', '1648 edition']],
-      paras: [
-        'The Westminster Confession sets out Reformed doctrine in thirty-three chapters, each divided into numbered sections, with the Assembly’s Scripture proofs marked letter by letter.',
-        'On Cairn the proof letters stay small in the text. Show the proofs and each letter opens its verses beneath the section; hover a verse and it reads itself to you.',
-        'Hide the proofs and the Confession reads as plain, continuous prose. Every section can be linked and cited, as “WCF 1.4”.'
-      ],
-      thumbs: [['Section · proof letters', 'art'], ['Chapters · I–XXXIII', 'toc']],
-      source: 'Westminster Confession of Faith, 1646, with the proof texts of 1648 · Scripture: KJV · Public domain'
-    }
-  };
-  const GROUPS = [
-    ['scripture', 'Scripture', [['Genesis', IC.book], ['Psalms', IC.book], ['Gospel of John', IC.book, 'john'], ['Strong’s Lexicon', IC.lex]]],
-    ['creeds', 'Creeds & Councils', [['Nicene Creed', IC.creed, 'nicene'], ['Apostles’ Creed', IC.creed], ['The Seven Councils', IC.columns]]],
-    ['conf', 'Catechisms & Confessions', [['Catechism', IC.cross], ['Westminster Confession', IC.list, 'wcf'], ['Heidelberg Catechism', IC.list]]],
-    ['aquinas', 'Aquinas', [['Summa Theologiae', IC.question, 'summa'], ['Summa Contra Gentiles', IC.candle]]],
-    ['about', 'About & Sources', [['How Cairn works', IC.info], ['Sources & licences', IC.info]]]
-  ];
-
-  const state = { cur: 'summa', open: { scripture: true, creeds: true, conf: true, aquinas: true, about: false }, dark: false };
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const svg = (d, size = 13) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-
-  function renderNav() {
-    let html = `<a href="#">${svg('M2.5 7.5 8 3l5.5 4.5V13a.5.5 0 0 1-.5.5H9.5V10h-3v3.5H3a.5.5 0 0 1-.5-.5z', 14)}Home</a>`;
-    for (const [k, label, items] of GROUPS) {
-      const open = !!state.open[k];
-      html += `<button type="button" class="grp" data-group="${k}" aria-expanded="${open}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="${open ? 'M5.5 8h5' : 'M5.5 8h5M8 5.5v5'}"/></svg>${esc(label)}</button>`;
-      if (open) {
-        html += '<ul>' + items.map(([name, icon, key]) => {
-          const cur = key && key === state.cur;
-          return `<li><a href="#${key || ''}"${key ? ` data-work="${key}"` : ''}${cur ? ' aria-current="page"' : ''}>${svg(icon)}${esc(name)}</a></li>`;
-        }).join('') + '</ul>';
-      }
-    }
-    document.getElementById('nav').innerHTML = html;
-  }
-
-  function renderWork() {
-    const w = WORKS[state.cur];
-    const thumbs = w.thumbs.map(([cap, kind]) => `<figure><div class="frame"><div class="page">${LINES[kind].map(([wd, x, strong]) => `<span${strong ? ' class="strong"' : ''} style="width:${wd}%;margin-left:${x}%"></span>`).join('')}</div></div><figcaption>${esc(cap)}</figcaption></figure>`).join('');
-    document.getElementById('work').innerHTML = `<div class="inner">
-      <div class="hero"><img class="dith rise" src="${w.img}" alt="${esc(w.alt)}" width="900" height="480"></div>
-      <p class="kick rise" style="animation-delay:.05s">${svg(w.icon)}${esc(w.kick)}</p>
-      <h1 class="rise" style="animation-delay:.1s">${esc(w.title)}</h1>
-      <div class="actions">
-        <a href="#" class="primary">${esc(w.primary)} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
-        <a href="#" class="secondary">${svg('M3 4h10M3 8h10M3 12h6')}${esc(w.secondary)}</a>
-      </div>
-      <div class="meta">${w.meta.map(([k, v]) => `<div><p class="k">${esc(k)}</p><p class="v">${esc(v)}</p></div>`).join('')}</div>
-      <div class="body">${w.paras.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
-      <div class="thumbs">${thumbs}</div>
-      <p class="source">${esc(w.source)}</p>
-    </div>`;
-    document.title = `${w.kick} — Cairn`;
-  }
-
-  function render() { renderNav(); renderWork(); }
-
-  document.getElementById('nav').addEventListener('click', (e) => {
-    const grp = e.target.closest('[data-group]');
-    if (grp) { const k = grp.dataset.group; state.open[k] = !state.open[k]; renderNav(); return; }
-    const link = e.target.closest('[data-work]');
-    if (link) { e.preventDefault(); state.cur = link.dataset.work; history.replaceState(null, '', '#' + state.cur); render(); }
-  });
-  document.getElementById('expand-all').addEventListener('click', () => { GROUPS.forEach(([k]) => { state.open[k] = true; }); renderNav(); });
-  document.getElementById('collapse-all').addEventListener('click', () => { state.open = {}; renderNav(); });
-
-  const app = document.getElementById('app');
-  const themeBtn = document.getElementById('theme');
-  const SUN = 'M8 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1';
-  const MOON = 'M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z';
-  function applyTheme() {
-    app.classList.toggle('dark', state.dark);
-    document.getElementById('theme-icon').setAttribute('d', state.dark ? SUN : MOON);
-    themeBtn.setAttribute('aria-label', state.dark ? 'Switch to light theme' : 'Switch to dark theme');
-  }
-  try { const saved = localStorage.getItem('cairn-theme'); state.dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
-  themeBtn.addEventListener('click', () => { state.dark = !state.dark; try { localStorage.setItem('cairn-theme', state.dark ? 'dark' : 'light'); } catch (e) {} applyTheme(); });
-
-  const fromHash = location.hash.slice(1);
-  if (WORKS[fromHash]) state.cur = fromHash;
-  applyTheme();
-  render();
-})();
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atrium — A Christian reading library</title>
+    <meta
+      name="description"
+      content="Read Scripture in English, Hebrew and Greek. Explore Christian creeds, councils, confessions and theology."
+    />
+    <link rel="icon" href="assets/arch.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="preload"
+      href="assets/fonts/source-serif-4-latin-standard-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script>
+      const scripture = {}
+    </script>
+    <script defer src="data/index.js"></script>
+    <script defer src="js/icons.js"></script>
+    <script defer src="js/library.js"></script>
+    <script defer src="js/app.js"></script>
+    <script defer src="js/study.js"></script>
+    <script defer src="js/events.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to text</a>
+    <header id="mobile"></header>
+    <aside id="sidebar" aria-label="Library navigation"></aside>
+    <main id="main" tabindex="-1">
+      <noscript>Atrium requires JavaScript to open the library.</noscript>
+    </main>
+    <aside id="rail" aria-label="Reading tools"></aside>
+    <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+    <dialog id="drawer" aria-label="Library navigation"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
 </html>
