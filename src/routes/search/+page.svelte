@@ -13,7 +13,7 @@
 
 	const STEP = 50;
 	let q = $state(''), lang: Lang = $state('en'), scope = $state(''), shown = $state(STEP);
-	let found = $state<Found | null>(null), busy = $state(false), failed = $state(false);
+	let found = $state<Found | null>(null), busy = $state(false), failed = $state(false), answered = $state('');
 	let english = $state<Map<string, string> | null>(null);
 	let col: HTMLDivElement | undefined = $state(), field: HTMLInputElement | undefined = $state();
 
@@ -39,10 +39,11 @@
 		address();
 		if (!q.trim()) { found = null; busy = false; return; }
 		busy = true; failed = false;
+		const asked = [q, lang, scope] as const; // what this run searches, though typing may go on while it does
 		try {
-			const [f, en] = await Promise.all([search(q, lang, scope), lang === 'en' ? null : englishOf()]);
+			const [f, en] = await Promise.all([search(...asked), asked[1] === 'en' ? null : englishOf()]);
 			if (my !== seq) return;
-			found = f; english = en; shown = Math.max(want, STEP); want = 0;
+			found = f; english = en; shown = Math.max(want, STEP); want = 0; answered = asked.join('|');
 			if (top >= 0) { await tick(); scroller()?.scrollTo(0, top); top = -1; }
 		} catch { if (my === seq) failed = true; }
 		finally { if (my === seq) busy = false; }
@@ -132,7 +133,7 @@
 				</label>
 			</div>
 
-			<div class="status" role="status">
+			<div class="status" role="status" data-for={answered} data-ms={found ? found.ms.toFixed(1) : undefined}>
 				{#if failed}<p>The text could not be loaded. Check your connection and search again.</p>
 				{:else if found && q.trim()}
 					{#if found.entries.length}

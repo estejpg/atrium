@@ -302,9 +302,15 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--text); }
 /* --- the reader's own marks ------------------------------------------------- */
 .hl-gold { --hl: var(--hl-gold); } .hl-green { --hl: var(--hl-green); } .hl-blue { --hl: var(--hl-blue); } .hl-rose { --hl: var(--hl-rose); } .hl-lilac { --hl: var(--hl-lilac); }
 .vs.hl, .prow.hl, .ilv.hl { background: var(--hl); }
+/* Quieter text (transliteration, glosses) keeps 4.5:1 on every colour: it moves part way to the ink inside a highlight. */
+:root { --quiet-hl: color-mix(in srgb, var(--quiet) 60%, var(--text)); }
+.vs.hl, .prow.hl, .ilv.hl { --quiet: var(--quiet-hl); }
 .prow.hl, .ilv.hl { box-shadow: 0 0 0 6px var(--hl); border-radius: 1px; }
 .vs.hl.sel { box-shadow: inset 0 -2px 0 var(--rubric); }
 .prow.hl.sel, .ilv.hl.sel { box-shadow: 0 0 0 6px var(--hl), inset 3px 0 0 var(--rubric); }
+/* Verse 1 opens with the initial and no number. Its ribbon sits in the gap between the initial (88px, then 12px) and the
+   text, at the top: inside the column, which pages clip, and taking no room (its margins add up to nothing). */
+.rb.at-ini { float: left; position: relative; width: 6px; height: 9px; margin: calc((3 * var(--size) * var(--lead) - 88px) / 2) -97px 0 91px; background: var(--rubric); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .vn .rb { display: inline-block; width: 6px; height: 9px; margin-inline-end: 2px; vertical-align: -1px; background: var(--rubric); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .nm { display: inline-grid; place-items: center; width: 1.25em; height: 1.1em; margin-inline-start: .15em; vertical-align: -.12em; color: var(--rubric); border-radius: 3px; }
 .nm svg { width: .8em; height: .8em; }

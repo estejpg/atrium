@@ -19,7 +19,7 @@ export type Verse = {
 const FINAL: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
 /** A word as a reader would type it: no accents, vowel points or capitals, final letters as any other. */
 export function fold(s: string) {
-	return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+	return s.normalize('NFD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase() // Cf: a joiner inside 77 Hebrew words is not a break
 		.replace(/[·ʾʿ’'ʼ]/g, '').replace(/ς/g, 'σ').replace(/[ךםןףץ]/g, (c) => FINAL[c]).replace(/ə/g, 'e')
 		.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }

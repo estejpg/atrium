@@ -34,7 +34,7 @@
 	function keys(e: KeyboardEvent) {
 		const t = e.target as HTMLElement;
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.palette = !ui.palette; return; }
-		if (t.closest('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+		if (t.closest?.('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
 		if ('[]\\'.includes(e.key)) hidePeek(0);
 		if (e.key === '/') { e.preventDefault(); const f = page.route.id === '/search' && document.getElementById('q'); if (f) f.focus(); else ui.palette = true; }
 		else if (e.key === '[') prefs.left = !prefs.left;

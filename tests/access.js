@@ -1,5 +1,6 @@
-/* Accessibility and overflow, in every view and theme at the window's present size. Needs axe-core on the page
-   (in development: /node_modules/axe-core/axe.min.js). Returns { state: [violations] }; empty lists are a pass. */
+/* Accessibility and overflow, in every theme (and on the reader every view) at the window's present size. Needs axe-core
+   on the page (in development: /node_modules/axe-core/axe.min.js). Returns { state: [violations] }; empty lists are a pass.
+   For highlights, notes and bookmarks to be checked too, run tests/marks-seed.js first. */
 (async () => {
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	const $ = (s) => document.querySelector(s);
@@ -26,7 +27,12 @@
 		const l = $('.leaf');
 		if (l && !$('.paged') && l.scrollWidth > l.clientWidth + 1) out[name].push(`text is wider than its column by ${l.scrollWidth - l.clientWidth}`);
 	};
-	if (!$('.reader')) { await run('page'); return out; }
+	if (!$('.reader')) {
+		const h = document.documentElement, was = h.dataset.theme;
+		for (const t of ['light', 'sepia', 'dark']) { h.dataset.theme = t; await run(`${t} page`); }
+		h.dataset.theme = was;
+		return out;
+	}
 	const sel = $('.views-narrow');
 	const view = async (v) => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(250); };
 	for (const t of ['light', 'sepia', 'dark']) {

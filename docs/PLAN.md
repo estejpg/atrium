@@ -30,28 +30,42 @@ Each phase ends at a review. A phase is done when every one of its criteria pass
 - [ ] The Didache and the early creeds, with their own divisions in the tree and an address for each
 - [ ] A second copy compared for every text, and every page naming its edition
 
-## 4. Search and the reader's own notes: in progress
+## 4. Search and the reader's own notes: done
 
 Search
-- [ ] Words (all must be present), an exact "phrase", a prefix (`lov*`) and an excluded `-word`, in English, Greek, and Hebrew and Aramaic
-- [ ] Greek and Hebrew match without accents or vowel points, and can be typed in transliteration; a Strong's number (`G26`, `H430`) finds every verse with that word
-- [ ] Counts for a fixed set of searches agree with an independent count from the published files (`tests/search.py`)
-- [ ] Filters for language, testament, section and book, and a count by book that is itself a filter
-- [ ] The address holds the search and its filters, so a search can be shared, and Back returns to it
-- [ ] Each result names its verse, marks what matched, and opens the passage with the verse chosen
-- [ ] Reachable from the go-to box (`/`, ⌘K) and the library; results in under a second once the text is loaded
-- [ ] Your own notes are searched too
+- [x] Words (all must be present), an exact "phrase", a prefix (`lov*`) and an excluded `-word`, in English, Greek, and Hebrew and Aramaic
+- [x] Greek and Hebrew match without accents or vowel points, and can be typed in transliteration; a Strong's number (`G26`, `H430`) finds every verse with that word
+- [x] Counts for a fixed set of searches agree with an independent count from the published files (`tests/search.py`)
+- [x] Filters for language, testament, section and book, and a count by book that is itself a filter
+- [x] The address holds the search and its filters, so a search can be shared, and Back returns to it
+- [x] Each result names its verse, marks what matched, and opens the passage with the verse chosen
+- [x] Reachable from the go-to box (`/`, ⌘K) and the library; results in under a second once the text is loaded
+- [x] Your own notes are searched too
 
 Bookmarks, highlights and notes
-- [ ] Chosen verses can be bookmarked, highlighted in one of five colours, and given a note, from the panel or with `b` and `n`
-- [ ] They show in every view: colour behind the verse, a ribbon at its number, a note marker that opens the note
-- [ ] They survive a reload, appear in other open tabs, and the page says plainly that they are kept on this device only
-- [ ] A notes page lists them by book or by date, filters by kind and text, opens each passage, and can undo a removal
-- [ ] Export to a file and bring it back (a merge: the newer edit wins, damaged entries are skipped and counted); notes also export as plain Markdown
+- [x] Chosen verses can be bookmarked, highlighted in one of five colours, and given a note, from the panel or with `b` and `n`
+- [x] They show in every view: colour behind the verse, a ribbon at its number, a note marker that opens the note
+- [x] They survive a reload, appear in other open tabs, and the page says plainly that they are kept on this device only
+- [x] A notes page lists them by book or by date, filters by kind and text, opens each passage, and can undo a removal
+- [x] Export to a file and bring it back (a merge: the newer edit wins, damaged entries are skipped and counted); notes also export as plain Markdown
 
 Both
-- [ ] No axe findings on the new pages or on highlighted text, in every theme, at phone, tablet and desktop sizes; everything works from the keyboard
-- [ ] The reader's existing 31 behaviour checks and the text checks still pass
+- [x] No axe findings on the new pages or on highlighted text, in every theme, at phone, tablet and desktop sizes; everything works from the keyboard
+- [x] The reader's existing 31 behaviour checks and the text checks still pass
+
+What the checks showed (21 December 2026, on the built site unless noted)
+- Search, `tests/search.js` against `tests/search.py`: 35 of 35. The 20 fixed searches give the same count both ways, among them love 331, `lov*` 661, "in the beginning" 5, "son of man" 186, `grace -law` 120, λογος 65 (with accents, without, and as `logos`), אלהים and `elohim` 634 each, G26 106, H430 2,247. The scan itself takes 2–40 ms; a result is on screen 180–380 ms after the last keystroke, counting the 140 ms pause that waits for typing to stop.
+- Found by those checks and fixed: the Leningrad Codex files put a zero-width joiner inside 77 Hebrew words (37 in the Psalms) to place a meteg, and search took it for a break between words, so אלהים missed 12 verses that `elohim` found. Folding now drops it with the marks. The reader still shows each word exactly as published.
+- Also fixed: a search answered after more typing showed the newer query's label; results could be drawn in the wrong script while the language was changing.
+- Not searchable, because the edition has no text there: 16 New Testament verses the BSB leaves blank (in English) and Nehemiah 7:68 (in Hebrew). `pipeline/verify.py` checks that the search files hold every other verse, word for word: 31,086, 7,941 and 23,144.
+- Bookmarks, highlights and notes, `tests/marks.js`: 32 of 32, and both checks after a reload. These include five views, painting inside a coloured range (it splits), the keys, another tab's change, the notes page, export, Markdown, remove and undo, and a merge with damaged entries.
+- Accessibility, `tests/access.js` with `tests/marks-seed.js` (development server): no findings in 92 reader states with all five colours, a bookmark and notes, or on the search page (English, Greek, Hebrew, empty) and the notes page in three themes at 375, 768 and 1440 wide. One finding was fixed on the way: in the interlinear, transliteration on a rose (light) or gold (dark) highlight fell to 4.49:1 and 4.04:1, so quieter text inside a highlight now moves part way to the ink.
+- Verse 1, which opens with an initial and has no number, now shows its bookmark and says it in its label.
+- Unchanged: `tests/reader.js` 31 of 31; `tests/pages.py` 31,102 of 31,102 verses as published; svelte-check no errors.
+
+Not covered yet
+- The keyboard paths were checked by script: `b`, `n`, Escape, `/` and ⌘K, the arrow keys in the go-to box, and its Enter (which a script can only send as the form's submit). Nobody has yet tabbed through every page by hand, or read them with VoiceOver.
+- Marks stay in one browser. Moving them between devices means the export file until accounts and sync come.
 
 ## 5. Word by word: done early, because the data carried it
 

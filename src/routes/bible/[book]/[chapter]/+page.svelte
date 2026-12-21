@@ -243,7 +243,7 @@
 	/* --- keys -------------------------------------------------------------- */
 	function keys(e: KeyboardEvent) {
 		const t = e.target as HTMLElement;
-		if (e.defaultPrevented || t.closest('input,textarea,select,[contenteditable],dialog') || e.altKey) return;
+		if (e.defaultPrevented || t.closest?.('input,textarea,select,[contenteditable],dialog') || e.altKey) return;
 		if (e.metaKey || e.ctrlKey) return;
 		const k = e.key;
 		if (k === (back ? 'ArrowLeft' : 'ArrowRight') || k === 'PageDown' || (k === ' ' && paged && !e.shiftKey)) { e.preventDefault(); step(1, true); }
@@ -270,6 +270,9 @@
 
 {#snippet number(v: number)}
 	{#if prefs.numbers}<a class={['vn', { sel: study.verses.includes(v) }]} id="v{v}" data-v={v} href="#{v}" aria-label="Verse {v}{said(v)}" aria-current={study.verses.includes(v) ? 'true' : undefined}>{#if cm.get(v)?.bookmark}<span class="rb"></span>{/if}<span>{v}</span></a>{:else}<span id="v{v}" data-vv={v}></span>{/if}
+{/snippet}
+{#snippet ribbon()}
+	{#if cm.get(1)?.bookmark}<span class="rb at-ini" aria-hidden="true"></span>{/if}
 {/snippet}
 {#snippet noted(v: number)}
 	{#each cm.get(v)?.ends ?? [] as m (m.id)}<button class="nm" data-note={m.id} aria-label="Your note on {cite(book, ch.c, m.vs)}" title="Your note"><Icon name="note" /></button>{/each}
@@ -328,7 +331,7 @@
 					{#each lines as k, ki}
 						{#if !k.runs}{@render heading(k)}
 						{:else}
-							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{p.sp && pi ? ' ' : ''}{p.pre}{#if p.cap}<button class="ini" data-v="1" id="v1" aria-label="Verse 1" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
+							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{p.sp && pi ? ' ' : ''}{p.pre}{#if p.cap}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
 						{/if}
 					{/each}
 				</div>
@@ -337,7 +340,7 @@
 					{#each byVerse.blocks as k}
 						{#if !k.vs}{#if k.k === 'h' && prefs.headings}<h2 class="hd" lang="en" dir="ltr">{k.t}</h2>{/if}
 						{:else}
-							<p class="b {k.k}">{#each k.vs as v}{#if v === 1 && lang === 'grc'}<button class="ini" data-v="1" id="v1" aria-label="Verse 1" style="--m:url({initial(greekCap)})" tabindex="0"><span>{greekCap}</span></button>{:else}{@render number(v)}{/if}<span class={['vs', { sel: study.verses.includes(v) }, hl(v)]}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)}>{v === 1 && !i && lang === 'grc' ? strip(t[3]).normalize('NFD').replace(/^.\p{M}*/u, '').normalize('NFC') : strip(t[3])}</span>{/each}</span>{@render noted(v)}{' '}{/each}</p>
+							<p class="b {k.k}">{#each k.vs as v}{#if v === 1 && lang === 'grc'}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(greekCap)})" tabindex="0"><span>{greekCap}</span></button>{:else}{@render number(v)}{/if}<span class={['vs', { sel: study.verses.includes(v) }, hl(v)]}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)}>{v === 1 && !i && lang === 'grc' ? strip(t[3]).normalize('NFD').replace(/^.\p{M}*/u, '').normalize('NFC') : strip(t[3])}</span>{/each}</span>{@render noted(v)}{' '}{/each}</p>
 						{/if}
 					{/each}
 				</div>
