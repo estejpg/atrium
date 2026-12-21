@@ -20,8 +20,8 @@
 
 	<footer>
 		<p>Only I.1 is included. The marginal heading appears above the text.</p>
-		<p>{reading.licence}. Transcription by <a href={reading.proof} rel="external">Wikisource contributors</a>, reformatted under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="external">CC BY-SA 4.0</a>.</p>
-		<p>Checked against <a href={reading.checkedAgainst} rel="external">Early Christian Writings</a>. <a href="/sources#{reading.editionId}">Edition and source files</a></p>
+		<p>{reading.licence}. Transcription by <a href={reading.proof} rel="external">Wikisource contributors</a> (revision {reading.proof.split('/').at(-1)}).</p>
+		<p>Collated with the <a class="printed" href={reading.printed.url} rel="external">printed page</a> (1912, p. {reading.printed.page}) and checked against <a href={reading.checkedAgainst} rel="external">Early Christian Writings</a>. <a href="/sources#{reading.editionId}">Edition and source files</a></p>
 	</footer>
 </article>
 

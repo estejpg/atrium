@@ -24,15 +24,21 @@ Editions in use are listed, with proof and checksums, in `data/sources.json` and
 
 Only chapter I, section 1 (`/early/didache/lake-1912/1#s1`) is available in this edition.
 The [Wikisource revision](https://en.wikisource.org/wiki/Special:PermanentLink/14662157)
-identifies the ancient work and the US public-domain translation separately. Credit Wikisource
-contributors for the digital text. The excerpt keeps the wording and moves the marginal heading
-into its own field. Digital contributions and this reformatting are under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Check other territories before distribution.
+identifies the ancient work and the US public-domain translation separately. The page credits and links
+Wikisource contributors for the digital text; Atrium places no licence of its own on the excerpt, which keeps
+the wording and moves the marginal heading into its own field. The rights are stated for the United States only.
+Check other territories before distribution.
+
+**Collated with the printed page.** I.1 and its marginal heading were read word for word against
+[page 309 of the first printing](https://archive.org/details/apostolicfathers0001kirs/page/309/mode/1up)
+(London: Heinemann; New York: Macmillan, MCMXII; no reprint notice) on 21 December 2026. They match. The print sets
+the first word in small capitals and heads the chapter "I"; "Chapter I" is Wikisource's heading. The ledger records
+the collated text's checksum, and `pipeline/didache.py` refuses to publish any other form of it.
 
 The data build compares the section and heading with [Early Christian Writings](https://www.earlychristianwritings.com/text/didache-lake.html).
 The visible credit and page title name Lake. A conflicting description tag names Lightfoot.
 Only whitespace in the comparison passage is collapsed. The two web copies agree here, but
-their transcription history is unclear. Collate the print edition before expanding coverage.
+their transcription history is unclear, so each new section is collated with the printed page before it is linked.
 Keep the planned Lightfoot translation separate.
 
 Run `python3 tests/didache.py` after `npm run data` and run `tests/didache.js` on the home page

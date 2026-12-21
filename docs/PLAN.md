@@ -28,6 +28,8 @@ Each phase ends at a review. A phase is done when every one of its criteria pass
 - [x] Compared with independent copies (`pipeline/verify.py`)
 - [ ] Deuterocanon in English (World English Bible) and Latin (Clementine Vulgate), in the same reader
 - [ ] The Didache and the early creeds, with their own divisions in the tree and an address for each
+  - [x] Didache I.1 in Lake's translation (1912), from Codex: collated word for word with page 309 of the first printing, credited to Wikisource contributors with no licence claim of Atrium's own, stated as US public domain only. It has its own address, a place in the tree and the go-to box, and a link from the home page
+  - Rule for every text after Scripture: it is linked only once its text has been collated against a page scan of its edition, cited in `data/sources.json`; the build refuses any other form of it
 - [ ] A second copy compared for every text, and every page naming its edition
 
 ## 4. Search and the reader's own notes: done

@@ -196,7 +196,7 @@
   "edition": "Kirsopp Lake, The Apostolic Fathers, vol. I (1912)",
   "licence": "Ancient work and English translation in the US public domain",
   "proof": "https://en.wikisource.org/wiki/Special:PermanentLink/14662157",
-  "note": "Wikisource contributors, revision 14662157. Wording unchanged. Section and margin separated. Digital contributions and adaptations under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+  "note": "Transcription by Wikisource contributors, revision 14662157, credited and linked on the page. Wording unchanged; the marginal heading is kept in its own field. Collated with the printed page (didache-lake-1912-print).",
   "files": [
    {
     "file": "didache/lake-14662157.wiki",
@@ -214,7 +214,7 @@
   "what": "Early Christian Writings, chapter 1, section 1 and first marginal heading",
   "edition": "Kirsopp Lake, The Apostolic Fathers (1912), as credited in the visible heading",
   "licence": "1912 English text in the US public domain",
-  "proof": "https://cspd.law.duke.edu/publicdomainday/2026",
+  "proof": "https://archive.org/details/apostolicfathers0001kirs",
   "note": "Comparison only. No reuse of the site’s markup or editorial material. Its description meta tag names Lightfoot in conflict with its title and heading.",
   "files": [
    {
@@ -224,6 +224,28 @@
     "bytes": 49500
    }
   ],
+  "status": "checking",
+  "retrieved": "2026-12-21"
+ },
+ {
+  "id": "didache-lake-1912-print",
+  "title": "Didache · printed page",
+  "what": "Page scan of the first printing, read beside I.1 and its marginal heading",
+  "edition": "Kirsopp Lake, The Apostolic Fathers, vol. I (London: William Heinemann; New York: Macmillan, 1912), p. 309",
+  "licence": "1912 printing, in the US public domain",
+  "proof": "https://archive.org/details/apostolicfathers0001kirs/page/309/mode/1up",
+  "note": "Internet Archive item apostolicfathers0001kirs, scan image 328 of 435. The title page reads MCMXII and carries no reprint notice. Collated by eye on 21 December 2026: the section and its marginal heading match word for word. The print sets the first word in small capitals and heads the chapter “I”; “Chapter I” is Wikisource’s heading. A later reprint (theapostolicfath00unknuoft, reprinted to 1965) was set aside.",
+  "collated": [
+   {
+    "chapter": 1,
+    "section": 1,
+    "page": 309,
+    "text_sha256": "1d58eb29a32972cc2623426c6453ee514a37b02350c88e3c7f95812e8f56c944",
+    "margin": "The two Ways",
+    "on": "2026-12-21"
+   }
+  ],
+  "files": [],
   "status": "checking",
   "retrieved": "2026-12-21"
  }

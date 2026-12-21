@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from pipeline.didache import OUTPUT, build, extract, pinned
+from pipeline.didache import OUTPUT, build, collated, extract, pinned
 
 
 class Didache(unittest.TestCase):
@@ -17,6 +17,7 @@ class Didache(unittest.TestCase):
         cls.source = sources['didache-lake-1912-en']
         cls.wiki = pinned(cls.source).decode()
         cls.other = pinned(sources['didache-lake-check']).decode('iso-8859-1')
+        cls.printed = sources['didache-lake-1912-print']
 
     def test_exact_excerpt(self):
         reading = build()
@@ -26,7 +27,10 @@ class Didache(unittest.TestCase):
         self.assertEqual(reading['edition'], 'Kirsopp Lake, The Apostolic Fathers, vol. I (1912)')
         self.assertTrue(reading['proof'].endswith('/14662157'))
         self.assertIn('US public domain', reading['licence'])
-        self.assertIn('CC BY-SA 4.0', self.source['note'])
+        self.assertIn('Wikisource contributors', self.source['note'])
+        self.assertNotIn('CC BY-SA', json.dumps(reading) + self.source['note'] + self.source['licence'])
+        self.assertEqual(reading['printed']['page'], 309)
+        self.assertTrue(reading['printed']['url'].startswith('https://archive.org/details/apostolicfathers0001kirs/'))
         chapter = reading['chapter']
         self.assertEqual((chapter['number'], chapter['heading']), (1, 'Chapter I'))
         section, = chapter['sections']
@@ -48,6 +52,13 @@ class Didache(unittest.TestCase):
         for key in ['There are two Ways', 'The two Ways --']:
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'differs'):
                 extract(self.wiki, self.other.replace(key, key.lower(), 1))
+
+    def test_text_must_be_the_one_collated_with_print(self):
+        chapter = extract(self.wiki, self.other)
+        mark, = self.printed['collated']
+        for changed in [{**mark, 'text_sha256': '0' * 64}, {**mark, 'margin': 'The Two Ways'}, {**mark, 'section': 2}]:
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'collated'):
+                collated(chapter, {**self.printed, 'collated': [changed]})
 
 
 if __name__ == '__main__':

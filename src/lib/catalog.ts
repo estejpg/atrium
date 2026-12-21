@@ -1,4 +1,5 @@
-/** Only verified readings get an href. Candidates describe editions still to come. */
+/** A work gets an href only once its text has been collated against a page scan of its edition, cited in
+ *  data/sources.json (as the Didache's I.1 is). The rest are candidates: editions still to come. */
 export type Work = { name: string; note?: string; href?: string };
 export type Collection = { id: string; name: string; icon: string; line: string; candidate: string; works: Work[]; blocked?: string };
 

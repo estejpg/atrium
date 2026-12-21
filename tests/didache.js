@@ -26,8 +26,9 @@
 		$('#s1 .margin').textContent === section.marginalHeading);
 	check('exact section text', $('#s1 .passage span').textContent === section.text);
 	check('section address', $('#s1 a').getAttribute('href') === '#s1');
-	check('rights and attribution', !!$('footer a[href="' + reading.proof + '"]') &&
-		!!$('footer a[href="https://creativecommons.org/licenses/by-sa/4.0/"]'));
+	check('credit, printed page, and no licence claim', !!$('footer a[href="' + reading.proof + '"]') &&
+		$('footer a.printed')?.getAttribute('href') === reading.printed.url && $('footer').textContent.includes('p. ' + reading.printed.page) &&
+		!$('footer').textContent.includes('CC BY-SA'));
 	$('footer a[href^="/sources"]').click();
 	const record = await waitFor('#' + reading.editionId);
 	check('source link and pin', location.hash === '#' + reading.editionId &&

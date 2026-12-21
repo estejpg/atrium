@@ -37,7 +37,7 @@
 	</section>
 
 	<section class="shelf" aria-labelledby="next">
-		<h2 id="next">Other collections <span class="quiet">Links open verified excerpts. Full editions are being prepared.</span></h2>
+		<h2 id="next">Other collections <span class="quiet">Links open excerpts collated with their printed edition. Full editions are being prepared.</span></h2>
 		<dl class="coming">
 			{#each collections as c}
 				<div id={c.id}>

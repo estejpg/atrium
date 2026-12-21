@@ -47,4 +47,10 @@ if __name__ == '__main__':
     same, of = sum(r[0] for r in rows), sum(r[1] for r in rows)
     print(f'pages read: {len(rows)}\nverses as published: {same}/{of}\nverses that should not be there: {sum(r[2] for r in rows)}\npages with a repeated id: {sum(r[3] for r in rows)}\npages that do not name their edition: {sum(r[4] for r in rows)}')
     for b in [x for r in rows for x in r[5]][:8]: print('  differs', b)
-    sys.exit(same != of or any(r[2] or r[3] or r[4] for r in rows))
+    # Excerpts outside Scripture: each page shows its text exactly and names its edition.
+    import html
+    d = json.load(open(ROOT / 'static/data/early/didache/lake-1912/1.json'))
+    seen = flat(html.unescape(re.sub(r'<[^>]+>', ' ', (ROOT / 'build/early/didache/lake-1912/1.html').read_text())))
+    shown = all(flat(s['text']) in seen and flat(s['marginalHeading']) in seen for s in d['chapter']['sections']) and flat(d['edition']) in seen
+    print(f'excerpts as published, naming their edition: {int(shown)}/1')
+    sys.exit(same != of or any(r[2] or r[3] or r[4] for r in rows) or not shown)
