@@ -16,7 +16,9 @@
 	const here = $derived(page.params.book ? bySlug.get(page.params.book) : undefined);
 	const shown = $derived(q.trim() ? findBooks(q.replace(/\s*\d+([:. ,\-–]\d*)*\s*$/, '')).slice(0, 7) : []);
 	const chosen = $derived(q.trim() ? (hit?.b ?? shown[at]) : here);
-	const later = $derived(q.trim().length > 2 ? collections.flatMap((c) => c.works.filter((w) => (w.name + c.name).toLowerCase().includes(q.trim().toLowerCase())).map((w) => ({ c, w }))).slice(0, 4) : []);
+	const matches = $derived(q.trim().length > 2 ? collections.flatMap((c) => c.works.filter((w) => (w.name + c.name).toLowerCase().includes(q.trim().toLowerCase())).map((w) => ({ c, w }))).slice(0, 4) : []);
+	const readings = $derived(matches.filter(({ w }) => w.href));
+	const searchIndex = $derived(shown.length + readings.length);
 	const go = (u: string) => { ui.palette = false; goto(u); };
 	const asSearch = $derived(q.trim().length > 1 && !hit?.c);
 	const searchHref = $derived(`/search?q=${encodeURIComponent(q.trim())}`);
@@ -24,10 +26,11 @@
 		e.preventDefault();
 		if (hit?.c) go(href(hit.b.slug, hit.c, hit.v1, hit.v2));
 		else if (shown[at]) go(href(shown[at].slug, 1));
+		else if (readings[at - shown.length]) go(readings[at - shown.length].w.href!);
 		else if (asSearch) go(searchHref);
 	}
 	function keys(e: KeyboardEvent) {
-		if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(at + 1, shown.length - (asSearch ? 0 : 1)); }
+		if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(at + 1, searchIndex - (asSearch ? 0 : 1)); }
 		if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(at - 1, 0); }
 	}
 </script>
@@ -46,8 +49,11 @@
 		{:else}
 			{#each shown as b, i}<button class={['line', { on: i === at }]} onclick={() => { q = b.name + ' '; dialog.querySelector('input')?.focus(); }}><Icon name="book" size={14} /><span>{b.name}</span><small>{b.ch} {b.ch === 1 ? 'chapter' : 'chapters'}</small></button>{/each}
 		{/if}
-		{#if asSearch}<a class={['line', { on: at === shown.length }]} href={searchHref} onclick={() => (ui.palette = false)}><Icon name="search" size={14} /><span>Search the text for “{q.trim()}”</span>{#if at === shown.length}<kbd>Enter</kbd>{/if}</a>{/if}
-		{#each later as { c, w }}<p class="line later"><Icon name={c.icon} size={14} /><span>{w.name}{w.note ? ` ${w.note}` : ''}</span><small>Not in the library yet</small></p>{/each}
+		{#each readings as { c, w }, i}
+			<a class={['line', { on: at === shown.length + i }]} href={w.href} onclick={() => (ui.palette = false)}><Icon name={c.icon} size={14} /><span>{w.name} · {w.note}</span>{#if at === shown.length + i}<kbd>Enter</kbd>{/if}</a>
+		{/each}
+		{#if asSearch}<a class={['line', { on: at === searchIndex }]} href={searchHref} onclick={() => (ui.palette = false)}><Icon name="search" size={14} /><span>Search the text for “{q.trim()}”</span>{#if at === searchIndex}<kbd>Enter</kbd>{/if}</a>{/if}
+		{#each matches.filter(({ w }) => !w.href) as { c, w }}<p class="line later"><Icon name={c.icon} size={14} /><span>{w.name}{w.note ? ` ${w.note}` : ''}</span><small>Not in the library yet</small></p>{/each}
 
 		{#if chosen}
 			<div class="grid" role="group" aria-label="Chapters of {chosen.name}">

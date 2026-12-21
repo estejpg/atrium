@@ -20,6 +20,24 @@ Editions in use are listed, with proof and checksums, in `data/sources.json` and
 
 **Left out on purpose:** the Hebrew definitions in STEPBible's brief lexicon. Its header says they rest on Online Bible's abridged lexicon and that permission should be asked first. Atrium uses Strong's own definitions (1890) instead.
 
+## Didache I.1 · Kirsopp Lake, English (1912)
+
+Only chapter I, section 1 (`/early/didache/lake-1912/1#s1`) is available in this edition.
+The [Wikisource revision](https://en.wikisource.org/wiki/Special:PermanentLink/14662157)
+identifies the ancient work and the US public-domain translation separately. Credit Wikisource
+contributors for the digital text. The excerpt keeps the wording and moves the marginal heading
+into its own field. Digital contributions and this reformatting are under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Check other territories before distribution.
+
+The data build compares the section and heading with [Early Christian Writings](https://www.earlychristianwritings.com/text/didache-lake.html).
+The visible credit and page title name Lake. A conflicting description tag names Lightfoot.
+Only whitespace in the comparison passage is collapsed. The two web copies agree here, but
+their transcription history is unclear. Collate the print edition before expanding coverage.
+Keep the planned Lightfoot translation separate.
+
+Run `python3 tests/didache.py` after `npm run data` and run `tests/didache.js` on the home page
+of a test build. The source ledger pins both files. Review any upstream change before updating a pin.
+
 ## Candidates for the other collections
 
 Publication dates make these public domain in the United States. The digital files still have to be chosen, and their own terms read.

@@ -1,7 +1,5 @@
-/** What Atrium holds or intends to hold besides Scripture. `state` is the truth about each work:
- *  nothing here is readable yet, so nothing here is a link. Editions are candidates until they pass
- *  the same checks as Scripture (data/sources.json, docs/SOURCES.md). */
-export type Work = { name: string; note?: string };
+/** Only verified readings get an href. Candidates describe editions still to come. */
+export type Work = { name: string; note?: string; href?: string };
 export type Collection = { id: string; name: string; icon: string; line: string; candidate: string; works: Work[]; blocked?: string };
 
 export const collections: Collection[] = [
@@ -18,5 +16,5 @@ export const collections: Collection[] = [
 	{ id: 'aquinas', name: 'Aquinas', icon: 'quill', line: 'Summa Theologiae and Summa Contra Gentiles, Latin beside English', candidate: 'English Dominican translations (1911–25; 1923–29), public domain; Leonine Latin, digital copy to be cleared',
 		works: [{ name: 'Summa Theologiae', note: 'I' }, { name: 'Summa Theologiae', note: 'I–II' }, { name: 'Summa Theologiae', note: 'II–II' }, { name: 'Summa Theologiae', note: 'III, Suppl.' }, { name: 'Summa Contra Gentiles', note: 'I–IV' }] },
 	{ id: 'early', name: 'Early Church', icon: 'lamp', line: 'The Teaching of the Twelve Apostles', candidate: 'Lightfoot, Apostolic Fathers (1891), public domain, Greek and English',
-		works: [{ name: 'Didache', note: '16 chapters' }] }
+		works: [{ name: 'Didache', note: 'I.1 · Lake excerpt', href: '/early/didache/lake-1912/1' }] }
 ];

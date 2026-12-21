@@ -11,7 +11,7 @@
 	<h2>Editions in use</h2>
 	<div class="srcs">
 		{#each data.sources as s}
-			<article>
+			<article id={s.id}>
 				<h3>{s.title} <span class="tag">{s.status === 'in use' ? 'In use' : 'Used to check'}</span></h3>
 				<p>{s.what}.</p>
 				<dl>

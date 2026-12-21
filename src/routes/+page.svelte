@@ -37,15 +37,25 @@
 	</section>
 
 	<section class="shelf" aria-labelledby="next">
-		<h2 id="next">Being prepared <span class="quiet">Each comes in once its edition is sourced, licensed and checked</span></h2>
+		<h2 id="next">Other collections <span class="quiet">Links open verified excerpts. Full editions are being prepared.</span></h2>
 		<dl class="coming">
 			{#each collections as c}
 				<div id={c.id}>
 					<dt><Icon name={c.icon} size={14} />{c.name}</dt>
-					<dd>{c.line}.<br /><span class="quiet">{c.blocked ? c.blocked : `Candidate: ${c.candidate}`}.</span></dd>
+					<dd>
+						{c.line}.
+						{#each c.works as w}
+							{#if w.href}<a class="reading" href={w.href}>{w.name} · {w.note}</a>{/if}
+						{/each}
+						<br /><span class="quiet">{c.blocked ? c.blocked : `Candidate: ${c.candidate}`}.</span>
+					</dd>
 				</div>
 			{/each}
 		</dl>
 	</section>
 	<p class="colophon">Every text names its edition and licence. <a href="/sources">Sources and licences</a></p>
 </div>
+
+<style>
+	.reading { color: var(--rubric); text-decoration: underline; text-underline-offset: 3px; }
+</style>

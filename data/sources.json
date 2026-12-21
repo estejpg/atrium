@@ -188,5 +188,43 @@
   ],
   "status": "checking",
   "retrieved": "2026-12-20"
+ },
+ {
+  "id": "didache-lake-1912-en",
+  "title": "Didache · I.1",
+  "what": "English excerpt, first section of chapter I, with its marginal heading",
+  "edition": "Kirsopp Lake, The Apostolic Fathers, vol. I (1912)",
+  "licence": "Ancient work and English translation in the US public domain",
+  "proof": "https://en.wikisource.org/wiki/Special:PermanentLink/14662157",
+  "note": "Wikisource contributors, revision 14662157. Wording unchanged. Section and margin separated. Digital contributions and adaptations under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+  "files": [
+   {
+    "file": "didache/lake-14662157.wiki",
+    "url": "https://en.wikisource.org/w/index.php?title=Didache_(Lake_translation)&oldid=14662157&action=raw",
+    "sha256": "e810448b9d3225cc79aa23d9ff1eee3c876929ba01fab5d36902d2f5047c70e8",
+    "bytes": 23103
+   }
+  ],
+  "status": "in use",
+  "retrieved": "2026-12-21"
+ },
+ {
+  "id": "didache-lake-check",
+  "title": "Didache · second witness",
+  "what": "Early Christian Writings, chapter 1, section 1 and first marginal heading",
+  "edition": "Kirsopp Lake, The Apostolic Fathers (1912), as credited in the visible heading",
+  "licence": "1912 English text in the US public domain",
+  "proof": "https://cspd.law.duke.edu/publicdomainday/2026",
+  "note": "Comparison only. No reuse of the site’s markup or editorial material. Its description meta tag names Lightfoot in conflict with its title and heading.",
+  "files": [
+   {
+    "file": "didache/lake-check.html",
+    "url": "https://www.earlychristianwritings.com/text/didache-lake.html",
+    "sha256": "6c62eb1e9ef9189e4ee6a001eef15c89e8c72948d45f3e7e4a3bee69b7bb240b",
+    "bytes": 49500
+   }
+  ],
+  "status": "checking",
+  "retrieved": "2026-12-21"
  }
 ]

@@ -26,13 +26,21 @@
 	// where you are is always open; the book you came from folds away
 	let tree: HTMLUListElement | undefined = $state(), was = '';
 	$effect.pre(() => {
-		if (!current || current.slug === was) return;
-		const b = current;
-		untrack(() => {
+		if (!current) {
+			const collection = collections.find((c) => c.works.some((w) => w.href === page.url.pathname));
+			if (!collection) return;
 			if (was) open['b:' + was] = false;
-			was = b.slug;
-			open[b.group] = open['b:' + b.slug] = open[groups.find((g) => g.id === b.group)!.t] = true;
-		});
+			open[collection.id] = true;
+			was = '';
+		} else {
+			if (current.slug === was) return;
+			const b = current;
+			untrack(() => {
+				if (was) open['b:' + was] = false;
+				was = b.slug;
+				open[b.group] = open['b:' + b.slug] = open[groups.find((g) => g.id === b.group)!.t] = true;
+			});
+		}
 		setTimeout(() => {
 			const row = tree?.querySelector<HTMLElement>('.row.here, .row[aria-current]');
 			if (!row || !tree) return;
@@ -129,8 +137,16 @@
 					<button class="row top" aria-expanded={isOpen(c.id)} onclick={() => toggle(c.id)}>{@render box(c.id)}<span>{c.name}</span></button>
 					{#if isOpen(c.id)}
 						<ul transition:slide={{ duration: ms(200), easing: cubicOut }}>
-							{#each works as w}<li><span class="row later"><Icon name={c.icon} size={14} /><span>{w.name}{#if w.note}<small>{w.note}</small>{/if}</span></span></li>{/each}
-							<li><a class="row why" href="/#{c.id}" onclick={shut}><span>Not in the library yet</span></a></li>
+							{#each works as w}
+								<li>
+									{#if w.href}
+										<a class="row" href={w.href} aria-current={page.url.pathname === w.href ? 'page' : undefined} onclick={shut}><Icon name={c.icon} size={14} /><span>{w.name}<small>{w.note}</small></span></a>
+									{:else}
+										<span class="row later"><Icon name={c.icon} size={14} /><span>{w.name}{#if w.note}<small>{w.note}</small>{/if}</span></span>
+									{/if}
+								</li>
+							{/each}
+							{#if works.some((w) => !w.href)}<li><a class="row why" href="/#{c.id}" onclick={shut}><span>Not in the library yet</span></a></li>{/if}
 						</ul>
 					{/if}
 				</li>
