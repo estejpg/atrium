@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port 5181",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "data": "python3 pipeline/fetch.py && python3 pipeline/build.py && python3 pipeline/didache.py && python3 pipeline/search.py && python3 pipeline/verify.py"
+    "data": "python3 pipeline/fetch.py && python3 pipeline/build.py && python3 pipeline/didache.py && python3 pipeline/greek.py && python3 pipeline/search.py && python3 pipeline/verify.py",
+    "test": "python3 -B tests/test_greek_editions.py && python3 -B tests/didache.py && node --test tests/greek_interlinear.test.ts && python3 -B tests/greek.py"
   },
   "devDependencies": {
     "@fontsource-variable/noto-serif-hebrew": "^5.3.1",

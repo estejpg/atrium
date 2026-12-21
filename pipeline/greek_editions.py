@@ -3,6 +3,9 @@
 
 Designed to fit Atrium's pipeline conventions (stdlib-only Python 3.9+, deterministic JSON,
 explicit source provenance per data/sources.json) without modifying existing build outputs.
+Edition ids are the ledger's (`grc` for the Nestle base text in the Berean tables, `n1904` for Nestle 1904),
+and Strong's numbers are written as Atrium writes them, unpadded (G26, G2264G).
+Used by pipeline/greek.py, which notes where `grc` and `n1904` differ in wording.
 
 Core invariants:
   1. Provenance is tracked separately for base_text, annotations, alignment, and lexicon.
@@ -28,7 +31,10 @@ VALID_COMMERCIAL = ("allowed", "conditional", "restricted", "unknown")
 
 TRAILING_PUNCT = re.compile(r"[.,;·:;׃׀]+$")
 WORD_CHAR = re.compile(r"[^\w]")
-STRONG_RE = re.compile(r"^(G\d{4})([A-Za-z]?)$")
+STRONG_RE = re.compile(r"^G0*(\d{1,5})([A-Za-z]?)$")
+JOIN_MARK = "\u203f"  # the Berean tables join some words with ‿
+EDGE_BRACKETS = re.compile(r"^[\[(⟦]+|[\])⟧]+$")  # Nestle brackets doubtful text: [[ ]], ( )
+SPELLING = {"exact", "punctuation_only", "case_only", "accent_only", "orthographic"}
 
 
 class EditionMismatchError(ValueError):
@@ -145,6 +151,23 @@ def bare_greek_letters(text: str) -> str:
     return WORD_CHAR.sub("", letters).lower().replace("ς", "σ")
 
 
+ASSIMILATION = (("μβ", "νβ"), ("μπ", "νπ"), ("μφ", "νφ"), ("μψ", "νψ"), ("μμ", "νμ"), ("λλ", "νλ"),
+                ("γκ", "νκ"), ("γγ", "νγ"), ("γχ", "νχ"), ("γξ", "νξ"))
+
+
+def spelling_key(bare: str) -> str:
+    """Bare letters with spelling conventions levelled, for telling spelling from wording."""
+    s = bare.replace("ει", "ι")
+    for said, built in ASSIMILATION:
+        s = s.replace(said, built)
+    return s.replace("νν", "ν")
+
+
+def adscript_letters(text: str) -> str:
+    """Like bare_greek_letters, but with iota subscript written out as a letter."""
+    return bare_greek_letters(unicodedata.normalize("NFD", text or "").replace("\u0345", "ι"))
+
+
 def classify_greek_token_diff(primary_surface: str, reference_surface: str) -> str:
     """Classify the exact relationship between two Greek token surfaces."""
     p_nfc = nfc(primary_surface).strip()
@@ -164,9 +187,9 @@ def classify_greek_token_diff(primary_surface: str, reference_surface: str) -> s
     if p_bare == r_bare:
         return "accent_only"
 
-    # Common Koine orthographic shifts (e.g. ει/ι, νλ/λλ, ν/νν in proper names/compounds)
-    ortho = lambda s: s.replace("ει", "ι").replace("νλ", "λλ").replace("νν", "ν")
-    if ortho(p_bare) == ortho(r_bare):
+    # Common Koine orthographic shifts (e.g. ει/ι, ν/νν in proper names), a nasal written as it is said or as it
+    # is built (συμ-/συν-, ἐγ-/ἐν-, συλ-/συν-), and iota written under or beside its vowel (ᾅδην/Ἅιδην)
+    if spelling_key(p_bare) == spelling_key(r_bare) or spelling_key(adscript_letters(p_no_punct)) == spelling_key(adscript_letters(r_no_punct)):
         return "orthographic"
 
     return "substitution"
@@ -294,21 +317,66 @@ def compare_editions(
 
 
 def parse_strongs_id(raw: str) -> Tuple[str, str]:
-    """Return `(base_strongs, disambiguated_strongs)` for Greek Strong's or Extended Strong's."""
+    """Return `(base_strongs, disambiguated_strongs)` for Greek Strong's or Extended Strong's, unpadded as in
+    Atrium's tokens, search and word study (G26, G2264G). Padded forms such as STEPBible's G0026 are unpadded,
+    so that every id joins with Atrium's own."""
     cleaned = (raw or "").strip()
     if not cleaned:
         return "", ""
     m = STRONG_RE.match(cleaned)
     if m:
-        base, suffix = m.group(1), m.group(2).upper()
-        return base, f"{base}{suffix}" if suffix else base
-    # Handle short numeric Greek Strong's like G26 -> G0026
-    short = re.match(r"^G(\d{1,4})([A-Za-z]?)$", cleaned)
-    if short:
-        base = f"G{int(short.group(1)):04d}"
-        suffix = short.group(2).upper()
-        return base, f"{base}{suffix}" if suffix else base
+        base, suffix = f"G{int(m.group(1))}", m.group(2).upper()
+        return base, f"{base}{suffix}"
     return cleaned, cleaned
+
+
+def display_word(surface: str) -> str:
+    """A word as a reader should see it in a note: NFC, without trailing punctuation or the joining mark."""
+    return strip_trailing_punct(EDGE_BRACKETS.sub("", strip_trailing_punct(nfc(surface).replace(JOIN_MARK, ""))))
+
+
+def difference_runs(comparison: Dict[str, Any]) -> List[Tuple[int, List[Dict[str, Any]]]]:
+    """Neighbouring differences of wording in a compare_editions() result, as `(index, entries)`.
+
+    Spelling, accents, breathings, capitals and punctuation separate runs and are left out. `index` is where the
+    run sits among the primary edition's words: its first word, or for a pure addition the word it comes before.
+    """
+    runs: List[Tuple[int, List[Dict[str, Any]]]] = []
+    run: List[Dict[str, Any]] = []
+    start = next_primary = 0
+    for x in comparison["comparisons"]:
+        if x["status"] in SPELLING:
+            if run:
+                runs.append((start, run))
+                run = []
+        else:
+            if not run:
+                start = next_primary
+            run.append(x)
+        if x["primary_index"] is not None:
+            next_primary = x["primary_index"] + 1
+    if run:
+        runs.append((start, run))
+    return runs
+
+
+def describe_run(index: int, run: List[Dict[str, Any]], primary_words: Dict[int, str]) -> List[Any]:
+    """`[kind, index, count, primary words, reference words, word before]` for one run of differences:
+      'r'  the reference edition reads other words in place of these `count` words
+      'o'  the reference edition omits these
+      'a'  the reference edition adds words at `index`, after `word before` ('' at the start)
+    """
+    ours = [x["primary"] for x in run if x["primary_index"] is not None]
+    theirs = [x["reference"] for x in run if x["reference_index"] is not None]
+    kind = "r" if ours and theirs else "o" if ours else "a"
+    before = display_word(primary_words[index - 1]) if kind == "a" and index > 0 else ""
+    return [kind, index, len(ours), " ".join(display_word(w) for w in ours), " ".join(display_word(w) for w in theirs), before]
+
+
+def wording_differences(comparison: Dict[str, Any]) -> List[List[Any]]:
+    """The differences of wording a reader needs to see, one entry per run (see describe_run)."""
+    words = {x["primary_index"]: x["primary"] for x in comparison["comparisons"] if x["primary_index"] is not None}
+    return [describe_run(i, run, words) for i, run in difference_runs(comparison)]
 
 
 def build_interlinear_verse(

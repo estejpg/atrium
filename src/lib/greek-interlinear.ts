@@ -4,8 +4,10 @@ import type { Token } from './bible.ts';
  * Typed provenance, edition-identity, and alignment classification helpers for
  * Atrium's Greek New Testament interlinear and word-study layer.
  *
- * Uses type-only imports from `./bible.ts` so it fits Claude's Token tuple format
+ * Uses type-only imports from `./bible.ts` so it fits Atrium's Token tuple format
  * without altering existing reader files or introducing build-time coupling.
+ * Edition ids are those of data/sources.json: `grc` (the Nestle base text in the Berean tables), `n1904`.
+ * Strong's numbers are unpadded, as in Atrium's tokens (G26, G2264G).
  */
 
 export type DataLayerKind = 'base_text' | 'annotations' | 'alignment' | 'lexicon';
@@ -93,7 +95,7 @@ export const stripGreekPunctuation = (surface: string): string =>
 
 /**
  * Guard against applying an alignment or annotation payload built for one Greek
- * base edition (e.g. `sblgnt`) onto a chapter rendered from another (`berean-gnt-nestle`).
+ * base edition (e.g. `sblgnt`) onto a chapter rendered from another (`grc`).
  */
 export function checkEditionCompatibility(
 	expectedEdition: string,
@@ -121,7 +123,7 @@ export function checkEditionCompatibility(
 }
 
 /**
- * Bridge Claude's compact Atrium `Token` tuple into explicit alignment & lexical
+ * Bridge Atrium's compact `Token` tuple into explicit alignment & lexical
  * classification without mutating the existing tuple format.
  *
  * Atrium Token tuple layout (see `src/lib/bible.ts`):
@@ -228,4 +230,43 @@ export function formatProvenanceLine(provenance: GreekVerseProvenance): string {
 			return `${label}: ${src.title} (${src.editionId}, ${src.licence})${syn}`;
 		})
 		.join(' · ');
+}
+
+/**
+ * Where a chapter's Greek differs in wording from a reference edition, as pipeline/greek.py writes it
+ * (static/data/nestle/<book>/<chapter>.json). One entry per run of differences in a verse:
+ * [kind, index, count, our words, their words, word before], where index and count place the run among the
+ * verse's Greek words in Greek order. kind: 'r' reads other words, 'o' omits, 'v' omits the whole verse,
+ * 'a' adds (after `before`, or at the start), 'e' prints Mark's shorter ending after the verse.
+ */
+export type Difference = [kind: 'r' | 'o' | 'v' | 'a' | 'e', index: number, count: number, ours: string, theirs: string, before: string];
+
+export interface EditionDifferences {
+	base: string;
+	reference: string;
+	v: Record<string, Difference[]>;
+}
+
+/** The chapter's differences by verse, or null when the file was built against another base text. */
+export function differencesFor(file: EditionDifferences, base: string): Record<string, Difference[]> | null {
+	return checkEditionCompatibility(base, file.base).compatible ? file.v : null;
+}
+
+/** A note as text, with each run of Greek marked so the page can set its language. */
+export type NotePart = { text: string; greek?: true };
+
+export function describeDifferences(reference: string, ds: Difference[]): NotePart[] {
+	const g = (text: string): NotePart => ({ text, greek: true });
+	const t = (text: string): NotePart => ({ text });
+	const parts: NotePart[] = [t(`${reference} `)];
+	ds.forEach(([kind, , , ours, theirs, before], i) => {
+		if (i) parts.push(t('; '));
+		if (kind === 'r') parts.push(t('reads '), g(theirs), t(' for '), g(ours));
+		else if (kind === 'o') parts.push(t('omits '), g(ours));
+		else if (kind === 'v') parts.push(t('omits this verse'));
+		else if (kind === 'a') parts.push(t('adds '), g(theirs), ...(before ? [t(' after '), g(before)] : [t(' at the start')]));
+		else parts.push(t('also prints the shorter ending after this verse: '), g(theirs));
+	});
+	parts.push(t('.'));
+	return parts;
 }

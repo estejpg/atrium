@@ -206,6 +206,8 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .st.kin .sg { text-decoration: underline 1px var(--rubric); text-underline-offset: .25em; }
 .st.cur { background: var(--mark); } .st.cur .sr, .st.cur .sn { color: inherit; }
 .il-key { font: 13px/1.5 var(--ui); margin-top: 18px; }
+.nd { grid-column: 2; margin: 8px 0 0 6px; font: 13px/1.55 var(--ui); color: var(--quiet); max-width: 62ch; }
+.nd [lang='grc'] { font-size: 15px; color: var(--text); }
 
 /* --- the study panel ----------------------------------------------------- */
 .study { width: var(--w-right); height: 100%; overflow-y: auto; padding: 0 24px; scrollbar-width: none; display: flex; flex-direction: column; }

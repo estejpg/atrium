@@ -75,6 +75,7 @@ Not covered yet
 - [x] Word study: form, parsing, lexical form, part of speech, gloss, definition, concordance by translation
 - [x] Following a use opens its passage and keeps the word study
 - [x] Cross-references with previews, standard and expanded
+- [x] Where the Greek differs in wording from Nestle 1904, a note under the verse in the interlinear and reverse interlinear: 714 verses, from Neon's edition helpers (`pipeline/greek.py`). Each chapter is compared as one run of words, so verses numbered differently are not mistaken for differences; spelling, accents and punctuation are left out. `tests/greek.py` rebuilds all 137,746 words of Nestle 1904 from the Greek and the notes
 - [ ] Latin and Septuagint Greek as parallel texts
 
 ## 6. Collections and the Fathers

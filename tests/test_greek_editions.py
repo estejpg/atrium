@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Unit tests for Greek NT provenance, license gating, edition mismatches, and unmatched words.
+"""Unit tests for Greek NT provenance, license gating, edition mismatches, and unmatched words, and for the
+notes on where Atrium's Greek differs in wording from Nestle 1904, checked on real verses.
 
-Run with:
-  python3 -m unittest discover -s tests -p "test_*.py" -v
+Needs `npm run data` first (the real verses are read from static/data/bible and data/raw/n1904.csv).
+Run with:  python3 -B tests/test_greek_editions.py   (or npm test)
 """
 from __future__ import annotations
 
@@ -14,6 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 
+import greek  # noqa: E402
+from books import BOOKS  # noqa: E402
 from greek_editions import (  # noqa: E402
     EditionMismatchError,
     SourceLayer,
@@ -24,9 +27,19 @@ from greek_editions import (  # noqa: E402
     classify_greek_token_diff,
     compare_editions,
     parse_strongs_id,
+    wording_differences,
 )
 
-FIXTURE_PATH = ROOT / "data/fixtures/greek_interlinear_synthetic.json"
+FIXTURE_PATH = ROOT / "data/fixtures/greek_interlinear.json"
+N1904 = {b["slug"]: b["n1904"] for b in BOOKS if b["n1904"]}
+
+
+def real_chapter(slug: str, c: int):
+    """A chapter's Greek words by verse and Nestle 1904's words, read from the pinned, built files."""
+    path = ROOT / "static/data/bible" / slug / f"{c}.json"
+    if not path.exists() or not (ROOT / "data/raw/n1904.csv").exists():
+        raise AssertionError("run `npm run data` first: these tests read real verses")
+    return greek.verse_words(json.loads(path.read_text(encoding="utf-8"))), greek.nestle()[(N1904[slug], c)]
 
 
 class GreekEditionsTests(unittest.TestCase):
@@ -62,7 +75,7 @@ class GreekEditionsTests(unittest.TestCase):
         self.assertIn("step", audit["greek_related_ids"])
 
     def test_license_gate_allows_verified_permissive_sources(self) -> None:
-        for sid in ("bsb-bgb", "sblgnt", "abbott-smith"):
+        for sid in ("grc", "sblgnt", "abbott-smith"):
             decision = check_import_eligibility(self.sources_by_id[sid])
             self.assertTrue(decision["eligible"], f"expected {sid} eligible: {decision}")
 
@@ -110,44 +123,39 @@ class GreekEditionsTests(unittest.TestCase):
         self.assertFalse(decision["eligible"])
         self.assertTrue(any("synthetic" in r for r in decision["reasons"]))
 
-    def test_edition_comparison_distinguishes_punctuation_orthography_and_substantive_variants(self) -> None:
-        cases = {c["name"]: c for c in self.fixture["edition_comparisons"]}
-
-        ortho = compare_editions(
-            cases["orthographic_and_punctuation_variants"]["ref"],
-            cases["orthographic_and_punctuation_variants"]["primary_edition"],
-            cases["orthographic_and_punctuation_variants"]["primary_tokens"],
-            cases["orthographic_and_punctuation_variants"]["reference_edition"],
-            cases["orthographic_and_punctuation_variants"]["reference_tokens"],
-        )
-        self.assertFalse(ortho["same_edition"])
-        self.assertFalse(ortho["has_substantive_mismatch"])
-        self.assertEqual(ortho["counts"].get("orthographic"), 1)
-        self.assertEqual(ortho["counts"].get("punctuation_only"), 1)
-
-        insertion = compare_editions(
-            cases["substantive_insertion_variant"]["ref"],
-            cases["substantive_insertion_variant"]["primary_edition"],
-            cases["substantive_insertion_variant"]["primary_tokens"],
-            cases["substantive_insertion_variant"]["reference_edition"],
-            cases["substantive_insertion_variant"]["reference_tokens"],
-        )
-        self.assertTrue(insertion["has_substantive_mismatch"])
-        self.assertEqual(insertion["counts"].get("only_in_primary"), 2)
-        only_primary = [c["primary"] for c in insertion["comparisons"] if c["status"] == "only_in_primary"]
-        self.assertEqual(only_primary, ["τοῦ", "θεοῦ"])
-
-        sub = compare_editions(
-            cases["substantive_lexical_substitution"]["ref"],
-            cases["substantive_lexical_substitution"]["primary_edition"],
-            cases["substantive_lexical_substitution"]["primary_tokens"],
-            cases["substantive_lexical_substitution"]["reference_edition"],
-            cases["substantive_lexical_substitution"]["reference_tokens"],
-        )
-        self.assertTrue(sub["has_substantive_mismatch"])
-        self.assertEqual(sub["counts"].get("case_only"), 1)
-        self.assertEqual(sub["counts"].get("substitution"), 1)
+    def test_edition_comparison_on_real_verses(self) -> None:
+        """Verse-level comparison of the ledger's `grc` with `n1904`, words read from the pinned files."""
+        for case in self.fixture["edition_refs"]:
+            if "counts" not in case:
+                continue
+            with self.subTest(case=case["name"]):
+                ours, theirs = real_chapter(case["book"], case["chapter"])
+                v = case["verse"]
+                r = compare_editions(f"{case['book']} {case['chapter']}:{v}", "grc", ours[v], "n1904", [w for x, w in theirs if x == v])
+                self.assertFalse(r["same_edition"])
+                self.assertEqual(r["counts"], case["counts"])
+                self.assertEqual(wording_differences(r), case["notes"])
         self.assertEqual(classify_greek_token_diff("πολύς.", "πολύς"), "punctuation_only")
+
+    def test_notes_on_real_chapters(self) -> None:
+        """Chapter-level notes as the interlinear shows them: spelling and verse numbering are not differences."""
+        for case in self.fixture["edition_refs"]:
+            with self.subTest(case=case["name"]):
+                ours, theirs = real_chapter(case["book"], case["chapter"])
+                got = greek.chapter_notes(ours, theirs, f"{case['book']} {case['chapter']}").get(case["verse"], [])
+                if "notes" in case:
+                    self.assertEqual(got, case["notes"])
+                else:
+                    self.assertEqual([e[0] for e in got], case["kinds"])
+                    self.assertTrue(got[0][4].startswith(case["starts"]))
+                    self.assertEqual(got[0][5], case["before"])
+
+    def test_spelling_conventions_are_not_wording(self) -> None:
+        for a, b in (("ᾅδην", "Ἅιδην"), ("συμπρεσβύτερος", "συνπρεσβύτερος"), ("Δαυὶδ", "Δαυεὶδ"), ("ἐγκακεῖν", "ἐνκακεῖν"), ("Ἰωάννης", "Ἰωάνης")):
+            self.assertEqual(classify_greek_token_diff(a, b), "orthographic", (a, b))
+        self.assertEqual(classify_greek_token_diff("αὐτῷ", "αὐτῶ"), "accent_only")
+        for a, b in (("γινώσκωμεν", "γινώσκομεν"), ("λέγεται", "λέγετε"), ("διεστείλατο", "ἐπετίμησεν")):
+            self.assertEqual(classify_greek_token_diff(a, b), "substitution", (a, b))
 
     def test_alignment_rejects_mismatched_base_edition(self) -> None:
         v = self.verses_by_name["aligned_with_untranslated_and_many_to_one"]
@@ -156,9 +164,9 @@ class GreekEditionsTests(unittest.TestCase):
                 book_slug=v["book_slug"],
                 chapter=v["chapter"],
                 verse=v["verse"],
-                base_edition="berean-gnt-nestle",
+                base_edition="grc",
                 target_edition=v["target_edition"],
-                alignment_base_edition="sblgnt-v1.2",
+                alignment_base_edition="sblgnt",
                 greek_tokens=v["greek_tokens"],
                 english_tokens=v["english_tokens"],
                 alignments=v["alignments"],
@@ -249,7 +257,10 @@ class GreekEditionsTests(unittest.TestCase):
 
         # Disambiguated Extended Strong's kept distinct while base G2264 aggregates both
         self.assertEqual(parse_strongs_id("G2264G"), ("G2264", "G2264G"))
-        self.assertEqual(parse_strongs_id("G26"), ("G0026", "G0026"))
+        # Unpadded, as Atrium writes them, so ids join with tokens, search and word study
+        self.assertEqual(parse_strongs_id("G26"), ("G26", "G26"))
+        self.assertEqual(parse_strongs_id("G0026"), ("G26", "G26"))
+        self.assertEqual(parse_strongs_id("G0746"), ("G746", "G746"))
 
         conc = build_greek_concordance([v1, v2], expected_base_edition="synthetic-gnt-a")
         self.assertEqual(conc["by_strongs"]["G2264"]["count"], 2)

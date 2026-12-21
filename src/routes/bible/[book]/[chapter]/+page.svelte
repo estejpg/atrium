@@ -9,6 +9,7 @@
 	import { prefs, keepPlace, type View } from '#lib/prefs.svelte.ts';
 	import { study, pickWord, clear, showPeek, hidePeek, ui, say } from '#lib/study.svelte.ts';
 	import { chapterMarks, toggleBookmark, hueName } from '#lib/marks.svelte.ts';
+	import { describeDifferences } from '#lib/greek-interlinear.ts';
 	import { neighbour, href, chapterName, cite, spaced, english, verseTokens, inOriginal, langName, htmlLang, type Token, type Block, type Run } from '#lib/bible.ts';
 
 	let { data } = $props();
@@ -274,6 +275,9 @@
 {#snippet ribbon()}
 	{#if cm.get(1)?.bookmark}<span class="rb at-ini" aria-hidden="true"></span>{/if}
 {/snippet}
+{#snippet differs(v: number)}
+	{#if prefs.notes && data.nestle[v]}<p class="nd" dir="ltr">{#each describeDifferences('Nestle 1904', data.nestle[v]) as part, i (i)}{#if part.greek}<span lang="grc">{part.text}</span>{:else}{part.text}{/if}{/each}</p>{/if}
+{/snippet}
 {#snippet noted(v: number)}
 	{#each cm.get(v)?.ends ?? [] as m (m.id)}<button class="nm" data-note={m.id} aria-label="Your note on {cite(book, ch.c, m.vs)}" title="Your note"><Icon name="note" /></button>{/each}
 {/snippet}
@@ -295,7 +299,7 @@
 			<ol>{#each notes as n, i}<li><a class="fnl" href="#{n.v}" onclick={(e) => { e.preventDefault(); reveal(document.getElementById(`v${n.v}`)); }}>{String.fromCharCode(97 + i)}</a> <span class="quiet">{ch.c}:{n.v}</span> {@html n.h}</li>{/each}</ol>
 		</section>
 	{/if}
-	<p class="colophon" dir="ltr">{cite(book, ch.c)}, from the <a href="/sources">Berean Standard Bible</a> (public domain){view !== 'en' ? `; ${origName} from its translation tables` : ''}.</p>
+	<p class="colophon" dir="ltr">{cite(book, ch.c)}, from the <a href="/sources">Berean Standard Bible</a> (public domain){view !== 'en' ? `; ${origName} from its translation tables` : ''}{#if (view === 'il' || view === 'ri') && prefs.notes && Object.keys(data.nestle).length}; wording that differs in <a href="/sources#n1904">Nestle 1904</a> (CC0) is noted under each verse{/if}.</p>
 	{#if !paged}
 		<nav class="turn" dir="ltr" aria-label="Chapters">
 			{#if prev}<a href={href(prev.b.slug, prev.c)} rel="prev"><Icon name="prev" size={14} /><span>{chapterName(prev.b, prev.c)}</span></a>{:else}<span></span>{/if}
@@ -380,6 +384,7 @@
 									{/each}
 									{@render noted(v)}
 									</div>
+									{@render differs(v)}
 								</div>
 							{/each}
 						{/if}
