@@ -1,38 +1,25 @@
 # Atrium
 
-The first page of **Cairn** (working name), a quiet reading library of Scripture, creeds, councils, catechisms and the Summa Theologiae.
+A library and reader for classic Christian texts. The whole Bible is in: English (Berean Standard Bible) with the Hebrew, Aramaic and Greek under every word.
 
-This commit is the library's work page: a three-column layout with the collection tree on the left, the selected work in the centre, and recent additions plus an "Ask" box on the right.
-
-## Run it
-
-Open `index.html` in a browser, or serve the folder:
-
-```sh
-npx serve .
+```bash
+npm install
+```
+```bash
+npm run data
+```
+```bash
+npm run dev
 ```
 
-No build step and no dependencies beyond the Inter web font.
+`npm run data` fetches the sources (137 MB), checks them against pinned checksums, builds the reader's files and verifies them. `npm run build` writes the finished site to `build/`: plain files, no server.
 
-## What's here
-
-| Path | What it is |
+| Where | What |
 | --- | --- |
-| `index.html` | The standalone page: plain HTML, CSS and a little JavaScript |
-| `assets/` | Dithered illustrations (cairn, candle, open book) and the small mark |
-| `design/CairnSite.dc.html` | The same page as designed on the Claude canvas (needs the canvas runtime; kept for reference) |
-| `tools/render.py` | Regenerates the illustrations: `python3 tools/render.py` (needs numpy and Pillow) |
-
-## Behaviour
-
-- Pick **Summa Theologiae**, **Gospel of John**, **Nicene Creed** or **Westminster Confession** in the sidebar to switch the centre column. The choice is kept in the URL hash (`#summa`, `#john`, `#nicene`, `#wcf`).
-- Groups in the sidebar open and close; the two icons above the tree expand or collapse them all.
-- The moon/sun button switches light and dark themes. It follows the system setting on first visit and remembers your choice.
-- Below 1180px the right column hides; below 860px the sidebar becomes a top bar.
-- Motion is limited to a soft fade-in and respects `prefers-reduced-motion`.
-
-## Sources
-
-Texts described on the page are public-domain editions: KJV (1611), Scrivener's Textus Receptus (1894), Strong's Concordance (1890), the Leonine Latin and the English Dominican translation of the Summa (1920), Schaff's *Creeds of Christendom* (1877) and the Westminster Confession with its 1648 proof texts.
-
-"Recently added" entries are placeholder content.
+| `pipeline/` | Fetch, build and verify the texts; draw the initials and borders |
+| `data/sources.json` | Every edition: licence, proof of licence, files, checksums |
+| `src/routes/` | Home, reader, sources |
+| `src/lib/ui/` | Tree, study panel, go-to, reading settings, previews |
+| `tests/` | `pages.py` compares every finished page with the published text; `reader.js` and `access.js` run in the browser |
+| `docs/` | [Plan](docs/PLAN.md), [audit](docs/AUDIT.md), [references](docs/REFERENCES.md), [sources](docs/SOURCES.md) |
+| `archive/v1/` | The first version, kept for reference; nothing uses it |

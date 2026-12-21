@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+		<script>
+			// Before first paint: the reader's theme, type and sidebars, so nothing flashes or shifts.
+			(function () {
+				var h = document.documentElement, p = {};
+				try { p = JSON.parse(localStorage.getItem('atrium.prefs') || '{}'); } catch (e) {}
+				var t = p.theme || 'auto';
+				h.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+				if (p.left === false) h.dataset.left = 'off';
+				if (p.right === false) h.dataset.right = 'off';
+				if (p.size) h.style.setProperty('--size', p.size + 'px');
+				if (p.lead) h.style.setProperty('--lead', p.lead);
+				if (p.face) h.dataset.face = p.face;
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

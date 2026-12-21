@@ -1,0 +1,10 @@
+node_modules
+.svelte-kit
+build
+data/raw
+static/data
+
+# local tools and system files
+.claude/
+.DS_Store
+*.log

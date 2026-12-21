@@ -1,0 +1,30 @@
+{
+  "name": "atrium",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 5180",
+    "build": "vite build",
+    "preview": "vite preview --port 5181",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "data": "python3 pipeline/fetch.py && python3 pipeline/build.py && python3 pipeline/search.py && python3 pipeline/verify.py"
+  },
+  "devDependencies": {
+    "@fontsource-variable/noto-serif-hebrew": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/gentium-book-plus": "^5.3.1",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "axe-core": "^4.14.1",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}
