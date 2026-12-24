@@ -58,13 +58,13 @@
   "note": "Credit “STEP Bible” with a link to www.STEPBible.org. The Hebrew file’s definitions are not used: they rest on Online Bible’s abridged lexicon, which asks for permission first.",
   "files": [
    {
-    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/master/Lexicons/TBESG%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Greek%20-%20STEPBible.org%20CC%20BY.txt",
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESG%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Greek%20-%20STEPBible.org%20CC%20BY.txt",
     "file": "tbesg.txt",
     "sha256": "734a5b64a1152f67604bf09d32f15c0ba537151961752fcf168087b41b4d93ea",
     "bytes": 4736983
    },
    {
-    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/master/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt",
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt",
     "file": "tbesh.txt",
     "sha256": "848eef2ac16753a43694897dbb9e8f266725e7cc9da4809f367ee5b990f05dbb",
     "bytes": 3288115
@@ -85,7 +85,7 @@
   "retrieved": "2026-12-20",
   "files": [
    {
-    "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/master/HebrewStrong.xml",
+    "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/a961acd2be93a96696a3d328b2b01b4ab36d0039/HebrewStrong.xml",
     "file": "HebrewStrong.xml",
     "sha256": "a628f4f89f8bdaf2483fd3faf1abc8653cc6717758dfc9f24beb7571d9bdd0c4",
     "bytes": 2749042
@@ -99,11 +99,12 @@
   "edition": "Data file of 14 December 2026",
   "licence": "CC BY",
   "proof": "https://www.openbible.info/labs/cross-references/",
-  "note": "Built on the public-domain Treasury of Scripture Knowledge and others.",
+  "note": "Built on the public-domain Treasury of Scripture Knowledge and others. The publisher replaces the file every week, so the copy used here is kept in this repository.",
   "files": [
    {
     "url": "https://a.openbible.info/data/cross-references.zip",
     "file": "cross_references.txt",
+    "kept": "data/kept/cross_references.zip",
     "sha256": "c450ed9d9afd87f08e53738fbe0c49bae47ab82596ff56e8488ad82d793f75e9",
     "bytes": 8303946
    }
@@ -121,7 +122,7 @@
   "note": "Quoted word for word in those notes (pipeline/greek.py, tests/greek.py). Spelling, accents and punctuation are not noted.",
   "files": [
    {
-    "url": "https://raw.githubusercontent.com/biblicalhumanities/Nestle1904/master/morph/Nestle1904.csv",
+    "url": "https://raw.githubusercontent.com/biblicalhumanities/Nestle1904/15ef49e95b56316513fef1b942d2ee5e309994eb/morph/Nestle1904.csv",
     "file": "n1904.csv",
     "sha256": "3beee6abb6302f691110fe0fc949fc195593b999cf2d0e463c9b573c1bb67150",
     "bytes": 9098695
@@ -140,7 +141,7 @@
   "note": "",
   "files": [
    {
-    "url": "https://raw.githubusercontent.com/openscriptures/morphhb/master/wlc/",
+    "url": "https://raw.githubusercontent.com/openscriptures/morphhb/4dce9f80036439b86ac403201bda54546591a969/wlc/",
     "file": "oshb/",
     "files": {
      "1Chr.xml": "8b59992b6607c6ca0fc423813be8cc244f011c1da32bc8485c0c0f581a897ed4",
