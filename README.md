@@ -24,3 +24,5 @@ npm run dev
 | `docs/` | [Plan](docs/PLAN.md), [audit](docs/AUDIT.md), [references](docs/REFERENCES.md), [sources](docs/SOURCES.md) |
 | `archive/v1/` | The first version, kept for reference; nothing uses it |
 | `archive/cairn/` | The Cairn page that was first on this repository's `main`, unchanged |
+
+The Bible files are not in the repository, so a fresh copy needs `npm run data` before `npm run build`. `vercel.json` has Vercel do both.
