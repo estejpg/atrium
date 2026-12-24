@@ -28,6 +28,8 @@ let timer: ReturnType<typeof setTimeout>;
 export function showPeek(p: Peek, wait = 180) { clearTimeout(timer); timer = setTimeout(() => (peek.now = p), wait); }
 export function hidePeek(wait = 160) { clearTimeout(timer); timer = setTimeout(() => (peek.now = null), wait); }
 export const keepPeek = () => clearTimeout(timer);
+/** The focus has left what opened the preview. Pressing on the preview's own words takes the focus too, so it stays then. */
+export function leavePeek(el: EventTarget | null) { if (peek.now?.el === el && !document.querySelector('.peek:hover')) hidePeek(); }
 
 export const ui = $state({ ready: false, palette: false, prefs: false, drawer: false, said: '' });
 let saidTimer: ReturnType<typeof setTimeout>;

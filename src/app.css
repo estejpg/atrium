@@ -281,7 +281,7 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--text); }
 .palette .chs { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); } .palette .chs a { height: 32px; font-size: 14px; color: var(--text); } .palette .chs a[aria-current] { color: var(--page); }
 .toast { position: fixed; z-index: 80; left: 50%; bottom: 28px; translate: -50% 0; background: var(--text); color: var(--page); padding: 8px 14px; border-radius: 4px; transition: opacity .16s, transform .2s var(--ease); }
 @starting-style { .toast { opacity: 0; transform: translateY(8px); } }
-.drawer, .drawer-scrim, .scrim-right { display: none; }
+.drawer, .drawer-scrim { display: none; }
 
 /* --- home and sources ---------------------------------------------------- */
 .page { max-width: 860px; margin: 0 auto; padding: 56px 40px 60px; }

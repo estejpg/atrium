@@ -7,7 +7,7 @@
 	import RefLink from '#lib/ui/RefLink.svelte';
 	import Prefs from '#lib/ui/Prefs.svelte';
 	import { prefs, keepPlace, type View } from '#lib/prefs.svelte.ts';
-	import { study, pickWord, clear, showPeek, hidePeek, ui, say } from '#lib/study.svelte.ts';
+	import { study, pickWord, clear, showPeek, hidePeek, leavePeek, ui, say } from '#lib/study.svelte.ts';
 	import { chapterMarks, toggleBookmark, hueName } from '#lib/marks.svelte.ts';
 	import { describeDifferences } from '#lib/greek-interlinear.ts';
 	import { neighbour, href, chapterName, cite, spaced, english, verseTokens, inOriginal, langName, htmlLang, type Token, type Block, type Run } from '#lib/bible.ts';
@@ -260,6 +260,7 @@
 		}
 		else if (k === 'Escape') { if (ui.prefs) ui.prefs = false; else clear(); }
 		else return;
+		hidePeek(0); // the reader has moved on: a note left open would stay behind
 	}
 </script>
 
@@ -323,8 +324,9 @@
 		<Prefs {canPage} {paged} />
 	</div>
 
-	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-	<div class="leaf" dir={back ? 'rtl' : undefined} bind:this={leaf} onclick={onText} onmouseover={(e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-fn]'); if (el) { const n = +el.dataset.fn!; showPeek({ el, label: `Note ${String.fromCharCode(96 + n)}`, html: notes[n - 1].h }); } }} onmouseout={(e) => (e.target as HTMLElement).closest('[data-fn]') && hidePeek()}
+	<!-- One warning is left showing on purpose: the words here (.w) open their study by pointer only. By keyboard it opens from the interlinear, where each word is a button. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<div class="leaf" dir={back ? 'rtl' : undefined} bind:this={leaf} onclick={onText} onmouseover={(e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-fn]'); if (el) { const n = +el.dataset.fn!; showPeek({ el, label: `Note ${String.fromCharCode(96 + n)}`, html: notes[n - 1].h }); } }} onmouseout={(e) => (e.target as HTMLElement).closest('[data-fn]') && hidePeek()} onfocusout={(e) => leavePeek(e.target)}
 		onfocusin={(e) => { if (paged && (e.target as HTMLElement).matches(':focus-visible')) turn(pageOf(e.target as Element), true); }}
 		ontouchstart={(e) => (touchX = e.touches[0].clientX)} ontouchend={(e) => { const d = e.changedTouches[0].clientX - touchX; if (paged && Math.abs(d) > 60) step(d < 0 !== back ? 1 : -1); }}
 		onscrollend={() => { if (paged && W) at = Math.round(Math.abs(leaf!.scrollLeft) / (W + GAP)); }}>
@@ -408,5 +410,3 @@
 <aside class={['right', { open: study.open }]} aria-label="Study">
 	<Study {ch} {book} />
 </aside>
-<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-<div class="scrim-right" onclick={() => (study.open = false)}></div>

@@ -14,7 +14,7 @@
 	import Peek from '#lib/ui/Peek.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { prefs, loadPrefs, applyPrefs, loadPlace } from '#lib/prefs.svelte.ts';
-	import { ui, hidePeek } from '#lib/study.svelte.ts';
+	import { ui, peek, hidePeek } from '#lib/study.svelte.ts';
 	import { loadMarks } from '#lib/marks.svelte.ts';
 
 	let { children } = $props();
@@ -31,6 +31,14 @@
 	$effect(() => { if (ready) applyPrefs(); });
 	afterNavigate(() => (ui.drawer = false));
 
+	/** Escape closes one thing at a time, the top one first, before the page or a field hears of it. A dialog sees to its own. */
+	function escape(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || (e.target as HTMLElement).closest?.('dialog')) return;
+		if (peek.now) hidePeek(0);
+		else if (ui.drawer) ui.drawer = false;
+		else return;
+		e.preventDefault(); e.stopPropagation();
+	}
 	function keys(e: KeyboardEvent) {
 		const t = e.target as HTMLElement;
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.palette = !ui.palette; return; }
@@ -43,7 +51,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} onkeydowncapture={escape} />
 <a class="skip" href="#main">Skip to the text</a>
 <div class={['shell', { 'has-right': reader }]}>
 	<aside class="left" aria-label="Library" inert={!prefs.left && ready ? true : undefined}>
@@ -56,7 +64,7 @@
 	</main>
 </div>
 {#if ui.drawer}
-	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (for the pointer only: Escape and the Close button do the same) -->
 	<div class="drawer-scrim" onclick={() => (ui.drawer = false)}></div>
 	<aside class="drawer" aria-label="Library"><Sidebar drawer /></aside>
 {/if}

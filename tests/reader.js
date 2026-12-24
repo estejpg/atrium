@@ -30,6 +30,21 @@
 	ok('a chosen verse stays in its own chapter', !$('.vs.sel') && !$('.vn.sel'), $$('.vn.sel').map((x) => x.textContent));
 	$('.chs a[aria-label="John 1"]').click(); await at('/john/1'); await wait(700);
 
+	// Escape closes one thing at a time, the top one first; a footnote also closes when the reader moves on
+	$('.vn[data-v="3"]').click(); await wait(100);
+	const [n1, n2] = $$('button.fn'), open = async (n) => { n.focus(); n.click(); return until(() => $('.peek')); }; // Enter on a button is a click with no pointer
+	ok('a footnote opens without a pointer', (await open(n1)) && $('.peek').textContent.includes('John 1:5'), $('.peek')?.textContent); await wait(400);
+	ok('and stays while it has the focus', !!$('.peek') && document.activeElement === n1);
+	key('Escape'); await wait(100); ok('Escape closes the footnote and nothing else', !$('.peek') && location.hash === '#3' && document.activeElement === n1, [!!$('.peek'), location.hash, document.activeElement.className]);
+	await open(n1); n2.focus(); await wait(400); ok('moving the focus on closes the footnote', !$('.peek'), document.hasFocus() ? '' : 'the window must be in front: a browser sends no focus events to one behind');
+	await open(n1); key('ArrowRight'); await wait(400); ok('turning the page closes the footnote', !$('.peek'));
+	await open(n1); key('2'); await wait(400); ok('changing the view closes the footnote', !$('.peek')); key('1'); await until(() => $('.text .fn'));
+	$('[aria-label="Open the library"]').click(); await wait(100); const drew = !!$('.drawer');
+	key('Escape'); await wait(100); ok('Escape closes the library drawer and nothing else', drew && !$('.drawer') && location.hash === '#3', [drew, !!$('.drawer'), location.hash]);
+	$('.drawer [aria-label="Close the library"]')?.click();
+	key('Escape'); await wait(100); ok('then Escape closes the study sheet', !$('.right.open') && !location.hash, location.hash);
+	for (let i = +$('.pg').textContent.split('/')[0]; i > 1; i--) key('ArrowLeft'); await wait(300);
+
 	$('.vn[data-v="3"]').click();
 	$('.vn[data-v="5"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true })); await wait(300);
 	ok('Shift-click takes a range', location.hash === '#3-5' && $('.sh p').textContent === 'John 1:3–5', [location.hash, $('.sh p').textContent]);
