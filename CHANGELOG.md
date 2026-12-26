@@ -5,6 +5,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 ## Unreleased
 
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
+- A removed bookmark, highlight or note stays removed when marks are merged from another tab or a file. Exports are now version 2, which lists removals; version 1 files still import, and bringing marks back from a file still restores ones removed here.
 
 ## 2.0.0-alpha.1
 

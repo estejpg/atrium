@@ -9,7 +9,7 @@
     "preview": "vite preview --port 5181",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "data": "python3 pipeline/fetch.py && python3 pipeline/build.py && python3 pipeline/didache.py && python3 pipeline/greek.py && python3 pipeline/words.py && python3 pipeline/search.py && python3 pipeline/verify.py && python3 pipeline/exceptions.py && python3 pipeline/api.py && python3 pipeline/library/check.py && python3 pipeline/library/build.py && python3 pipeline/contract.py",
-    "test": "python3 -B tests/test_greek_editions.py && python3 -B tests/didache.py && node --test tests/greek_interlinear.test.ts && python3 -B tests/greek.py && python3 -B tests/words.py && python3 -B tests/api.py && python3 -B tests/catalog.py && python3 -B tests/importers.py",
+    "test": "python3 -B tests/test_greek_editions.py && python3 -B tests/didache.py && node --test tests/greek_interlinear.test.ts && node --test tests/marks-core.test.ts && python3 -B tests/greek.py && python3 -B tests/words.py && python3 -B tests/api.py && python3 -B tests/catalog.py && python3 -B tests/importers.py",
     "predata": "python3 -B pipeline/review.py",
     "prebuild": "python3 -B pipeline/review.py --generated",
     "predev": "python3 -B pipeline/review.py",

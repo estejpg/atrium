@@ -97,6 +97,8 @@
 	const n = stored().length;
 	$$('.entry').find((e) => /1:14/.test(e.querySelector('.ref').textContent)).querySelector('.ib').click(); await wait(400);
 	ok('remove', $$('.entry').length === 3 && stored().length === n - 3, stored().length);
+	const removed = () => JSON.parse(localStorage.getItem('atrium.marks') ?? '{}').removed ?? [];
+	ok('a removal leaves a tombstone, without its colour or words', removed().length >= 3 && removed().every((g) => g.deleted >= g.made && !('note' in g) && !('hue' in g)), removed());
 	$$('.status .plain').find((b) => b.textContent === 'Undo').click(); await wait(400);
 	ok('undo', $$('.entry').length === 4 && stored().length === n);
 	$$('.danger .plain')[0].click(); await wait(50); $$('.danger .btn').find((b) => b.textContent === 'Remove all').click(); await wait(400);
@@ -105,6 +107,7 @@
 	const bring = async (text, name) => { const dt = new DataTransfer(); dt.items.add(new File([text], name, { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); await wait(400); };
 	await bring(file, 'atrium-notes.json');
 	ok('bring back from the file', stored().length === n && $$('.entry').length === 4 && /\d+ new/.test($('.notes .status').textContent), $('.notes .status').textContent);
+	ok('bringing back clears their tombstones', !removed().some((g) => stored().some((m) => m.id === g.id)), removed());
 	const damaged = JSON.parse(file); damaged.marks.push({ id: 'x', kind: 'bookmark', slug: 'nowhere', c: 1, vs: [1] }, { id: 'y', kind: 'note', slug: 'john', c: 99, vs: [1], note: 'x' });
 	damaged.marks[0] = { ...damaged.marks[0], edited: Date.now() + 1000 };
 	await bring(JSON.stringify(damaged), 'damaged.json');
