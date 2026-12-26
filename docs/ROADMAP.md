@@ -54,7 +54,7 @@ The reader itself. *Done*: phases 2, 4 and 5 of [the plan](PLAN.md).
 
 ### Texts
 
-Owned by the separate texts thread; listed here for priority only. *Done*: Scripture; Didache I.1.
+Owned by the separate texts work ([content plan, #4](https://github.com/estejpg/atrium/pull/4)); listed here for priority only. *Done*: Scripture; Didache I.1.
 
 - **Now**: the whole Didache; the Apostles', Nicene, Chalcedonian and Athanasian creeds (Schaff, 1877); the deuterocanon in English (World English Bible) and Latin (Clementine Vulgate), already fetched.
 - **Next**: the seven ecumenical councils (Percival, 1900); the Reformation confessions in Schaff; Trent (Waterworth, 1848); the *Summa Theologiae* in English (1911–25); Fathers' excerpts on the verse they discuss.
@@ -62,7 +62,7 @@ Owned by the separate texts thread; listed here for priority only. *Done*: Scrip
 
 ### Shipping
 
-How a change gets from a branch to readers, safely. *Done*: Vercel builds from a clean checkout; the integration branch cannot deploy by accident. Details in [releasing](RELEASING.md).
+How a change gets from a branch to readers, safely. *Done*: Vercel builds from a clean checkout; the integration branch cannot deploy by accident. Details in [releasing](RELEASING.md) ([#8](https://github.com/estejpg/atrium/pull/8)).
 
 - **Now**: checks on every pull request ([#2](https://github.com/estejpg/atrium/pull/2)); browser tests and accessibility checks in the same run; a written release checklist and a changelog.
 - **Next**: preview deployments for pull requests, with `noindex` kept on them after launch; a performance budget (size and time of the first page and of a chapter) checked in the run; dependency updates proposed automatically.
@@ -70,7 +70,7 @@ How a change gets from a branch to readers, safely. *Done*: Vercel builds from a
 
 ### Back-end
 
-Atrium is a static site with no server, and that should stay true for reading. A server is needed only for what one device cannot do alone. Design in [back-end](backend/ARCHITECTURE.md).
+Atrium is a static site with no server, and that should stay true for reading. A server is needed only for what one device cannot do alone. Design in [back-end](backend/ARCHITECTURE.md) ([#7](https://github.com/estejpg/atrium/pull/7)).
 
 - **Now**: agree the design: accounts by email link, sync of marks with the newest edit winning (the export format already carries an id and edit time for each mark), deletions kept as tombstones, and nothing about reading sent to the server.
 - **Next**: build sync behind a switch, as the first supporter feature; a contact and correction inbox that files reports as issues.
@@ -78,7 +78,7 @@ Atrium is a static site with no server, and that should stay true for reading. A
 
 ### Editorial workflow
 
-How a text gets in and how an error gets out, so that "every word can be traced to a named edition" stays true as readers arrive. Details in [editorial](EDITORIAL.md).
+How a text gets in and how an error gets out, so that "every word can be traced to a named edition" stays true as readers arrive. Details in [editorial](EDITORIAL.md) ([#5](https://github.com/estejpg/atrium/pull/5)).
 
 - **Now**: a "report a wrong word" form and a "propose a text" form on GitHub; a checklist on every pull request that changes a text (edition, scan, collation, second copy, licence by territory); a status for each work from candidate to published.
 - **Next**: a "report this verse" link on the reading page that opens the form with the passage filled in; a public corrections log.
@@ -133,7 +133,7 @@ Drafts in [`growth/`](growth/): the [launch post](growth/launch-post.md), [commu
 
 ### Legal
 
-Drafts in [`legal/`](legal/). None of it is legal advice; have a lawyer read the terms before charging money.
+Drafts in [`legal/`](legal/) ([#6](https://github.com/estejpg/atrium/pull/6)). None of it is legal advice; have a lawyer read the terms before charging money.
 
 - **Now**: a licence for the code ([options](legal/LICENCE-OPTIONS.md)); a privacy note that says what the site actually does (no cookies, no tracking, marks in the browser); terms of use; an accessibility statement; credits that meet each source's licence (already on the Sources page).
 - **Next**: a trademark search for the chosen name; rights checked by territory before any text is offered outside the United States; a refund policy and the processor's terms before the first payment.
