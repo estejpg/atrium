@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- A shared link to a chapter or a page of the library shows a preview in chat apps and social sites: its name and its opening words.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1

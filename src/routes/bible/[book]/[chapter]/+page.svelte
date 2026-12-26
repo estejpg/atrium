@@ -5,6 +5,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Study from '#lib/ui/Study.svelte';
 	import RefLink from '#lib/ui/RefLink.svelte';
+	import Preview from '#lib/ui/Preview.svelte';
 	import Prefs from '#lib/ui/Prefs.svelte';
 	import { prefs, keepPlace, type View } from '#lib/prefs.svelte.ts';
 	import { study, pickWord, clear, showPeek, hidePeek, leavePeek, ui, say } from '#lib/study.svelte.ts';
@@ -12,7 +13,7 @@
 	import { evidence, type Evidence } from '#lib/data.ts';
 	import { byNumber, type Entry } from '#lib/search.ts';
 	import { describeDifferences } from '#lib/greek-interlinear.ts';
-	import { neighbour, href, chapterName, cite, spaced, english, verseTokens, inOriginal, langName, htmlLang, type Token, type Block, type Run } from '#lib/bible.ts';
+	import { neighbour, href, chapterName, cite, spaced, english, verseTokens, inOriginal, verseText, langName, htmlLang, type Token, type Block, type Run } from '#lib/bible.ts';
 
 	let { data } = $props();
 	const ch = $derived(data.ch), book = $derived(data.book);
@@ -59,6 +60,8 @@
 		}
 		return { blocks: out, tv };
 	});
+	/** The chapter's opening words, for its link preview: whole verses until there are enough. */
+	const opening = $derived.by(() => { let s = ''; for (let v = 1; v <= ch.n && s.length < 200; v++) s += (s ? ' ' : '') + verseText(byVerse.tv.get(v) ?? []); return s; });
 	const engOf = (v: number) => {
 		let s = '';
 		return (byVerse.tv.get(v) ?? []).map((t) => { const p = english(t); if (!p) return null; const r = { sp: spaced(s, p), t, p }; s = p; return r; }).filter((x) => x) as { sp: boolean; t: Token; p: string }[];
@@ -298,6 +301,7 @@
 	<title>{chapterName(book, ch.c)} · Atrium</title>
 	{#if book.canon}<meta name="description" content="{chapterName(book, ch.c)} · World English Bible Classic, 2020" />{:else}<meta name="description" content="{chapterName(book, ch.c)} in the Berean Standard Bible, with the {origName} beside it, word by word." />{/if}
 </svelte:head>
+<Preview title="{chapterName(book, ch.c)} · {book.canon ? 'World English Bible Classic' : 'Berean Standard Bible'}" text={opening} />
 <svelte:window onkeydown={keys} />
 
 {#snippet number(v: number)}
