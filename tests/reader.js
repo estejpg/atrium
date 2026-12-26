@@ -27,6 +27,19 @@
 	const v = $('#v40').getBoundingClientRect(), f = $('.leaf').getBoundingClientRect();
 	ok('and its page is showing', v.left >= f.left - 2 && v.right <= f.right + 2, [v.left, f.left, f.right]);
 	key('Escape'); await wait(100); ok('Escape clears', !$('.lemma') && !$('.vs.sel') && !location.hash, location.hash);
+
+	// a word from the keyboard: the chosen verse's words share one tab stop; W or Tab goes in, the arrows move, Enter studies, Escape goes back
+	ok('no word is a button until a verse is chosen', !$('.w[role="button"]'), $$('.w[role="button"]').length);
+	$('.vn[data-v="3"]').click(); await wait(100);
+	const ws = () => $$('.w[role="button"]');
+	ok('the chosen verse’s words are buttons in one tab stop', ws().length > 3 && ws().every((x) => x.closest('.vs').dataset.vs === '3') && ws().filter((x) => x.tabIndex === 0).length === 1 && ws()[0].tabIndex === 0, [ws().length, ws().map((x) => x.tabIndex).join()]);
+	key('w'); await wait(100); ok('W goes to the first word', document.activeElement === ws()[0], document.activeElement?.textContent);
+	key('ArrowRight'); await wait(100); ok('→ goes to the next word and Tab will come back to it', document.activeElement === ws()[1] && ws()[1].tabIndex === 0 && ws()[0].tabIndex === -1 && location.pathname.endsWith('/john/1'), [document.activeElement?.textContent, location.pathname]);
+	key('Enter'); ok('Enter studies the word', (await until(() => $('.lemma'))) && document.activeElement === ws()[1] && ws()[1].classList.contains('cur') && ws()[1].getAttribute('aria-pressed') === 'true', $('.lemma')?.textContent);
+	key('Escape'); await wait(100); ok('Escape goes back to the verse number', !$('.lemma') && document.activeElement === $('.vn[data-v="3"]') && location.hash === '#3', [document.activeElement?.className, location.hash]);
+	key('w'); await wait(100); key('j'); await until(() => location.hash === '#4'); await wait(100);
+	ok('j from a word goes on to the next verse’s words', ws().length > 0 && ws().every((x) => x.closest('.vs').dataset.vs === '4') && document.activeElement === ws()[0], [location.hash, document.activeElement?.textContent]);
+	key('Escape'); await wait(100); key('Escape'); await wait(100); ok('and Escape twice lets it go', !location.hash && !ws().length, location.hash);
 	$('#v3').click(); await wait(100); $('.chs a[aria-label="John 3"]').click(); await at('/john/3'); await wait(700);
 	ok('a chosen verse stays in its own chapter', !$('.vs.sel') && !$('.vn.sel'), $$('.vn.sel').map((x) => x.textContent));
 	$('.chs a[aria-label="John 1"]').click(); await at('/john/1'); await wait(700);
