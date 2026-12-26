@@ -5,8 +5,8 @@
 
 Fetches the First1KGreek file once (data/raw/library/first1k/), pins it in data/library/sources/, applies the
 corrections below and writes data/library/didache/. Each correction was read on the page scan it names
-(Internet Archive apostolicfathers0001kirs, pp. 308-332; the page is the printed number). The edition stays held:
-the transcription is CC BY-SA 4.0 and its use waits on the owner's decision (docs/CONTENT_SOURCES.md, section 8).
+(Internet Archive apostolicfathers0001kirs, pp. 308-332; the page is the printed number). The transcription is
+CC BY-SA 4.0, which Esteban allowed on 26 December 2026; the edition stays held until a second reader has checked it.
 
 What Lake prints and how it is kept here:
   * the text, by chapter and section, as printed; the transcriber's colon is Lake's raised dot (·);

@@ -14,6 +14,6 @@ The TEI reader, OCR comparison, witness alignment and collation helpers are avai
 
 ## Editions being prepared
 
-An importer may write a work whose editions are all `held` into `data/library/`, with its ledger entries in `data/library/sources/`. Git ignores both, the build never writes a held edition, and `pipeline/review.py` refuses any edition marked `published`. The first is the Didache in Greek, Lake 1912, from First1KGreek: `python3 pipeline/library/importers/didache.py` fetches the transcription, pins it, applies the corrections read on the page scans of pp. 308–332, and records a structure check and a full scan check. It stays held until the owner decides on its CC BY-SA 4.0 licence and a second reader has checked the collation.
+An importer may write a work whose editions are all `held` into `data/library/`, with its ledger entries in `data/library/sources/`. Git ignores both, the build never writes a held edition, and `pipeline/review.py` refuses any edition marked `published`. The first is the Didache in Greek, Lake 1912, from First1KGreek: `python3 pipeline/library/importers/didache.py` fetches the transcription, pins it, applies the corrections read on the page scans of pp. 308–332, and records a structure check and a full scan check. Its CC BY-SA 4.0 licence was allowed by the owner on 26 December 2026; it stays held until a second reader has checked the collation.
 
 No release is enabled by this change.
