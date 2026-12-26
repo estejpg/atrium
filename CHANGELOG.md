@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- A daily reading plan: M'Cheyne's calendar of 1842, four chapters a day with the Bible in a year, linked from the home page, with ticks for what you have read kept on your device.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1
