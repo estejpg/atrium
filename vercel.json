@@ -1,7 +1,12 @@
 {
-	"$schema": "https://openapi.vercel.sh/vercel.json",
-	"buildCommand": "npm run data && npm run build",
-	"outputDirectory": "build",
-	"cleanUrls": true,
-	"trailingSlash": false
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run data && npm run build",
+  "outputDirectory": "build",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "git": {
+    "deploymentEnabled": {
+      "integration/atrium-reader": false
+    }
+  }
 }

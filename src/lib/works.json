@@ -1,0 +1,8 @@
+{"shelves": [
+{"id":"councils","name":"Councils","line":"Decrees and canons, from Nicaea to the Vatican","groups":[{"name":"Vatican councils","works":["vatican-ii"]}]},
+{"id":"catechisms","name":"Catechisms","line":"The faith taught by question and answer, or by paragraph","groups":[{"name":"Catholic","works":["catechism-of-the-catholic-church"]}]}
+],
+"works": [
+{"id":"vatican-ii","title":"Second Vatican Council","short":"Vatican II","date":"1962–1965","year":1962,"shelf":"councils","group":"Vatican councils","n":0,"eds":[],"out":""},
+{"id":"catechism-of-the-catholic-church","title":"Catechism of the Catholic Church","short":"CCC","aka":["Catechism","CCC"],"date":"1992; Latin edition 1997","year":1992,"shelf":"catechisms","group":"Catholic","n":0,"eds":[],"out":""}
+]}

@@ -3,7 +3,8 @@ import type { Token } from './bible.ts';
 /** What the reader is looking at. The right sidebar is a function of this and nothing else:
  *  a word if one is chosen, else the chosen verses, else the chapter. */
 export type Spot = { slug: string; c: number; v: number; o: number };
-export type Picked = { s: string; g: string; tr: string; m: string; ml: string; e: string; at: Spot };
+/** `st` is the token's state: 0 has its own English, 1 untranslated, 2 carried by a neighbour, 3 not said. */
+export type Picked = { s: string; g: string; tr: string; m: string; ml: string; e: string; st: number; at: Spot };
 
 export const study = $state({
 	verses: [] as number[],
@@ -16,7 +17,7 @@ export const study = $state({
 });
 
 export function pickWord(t: Token, slug: string, c: number, v: number, parses: Record<string, string>) {
-	study.word = { s: t[6], g: t[3], tr: t[4], m: t[5], ml: parses[t[5]] ?? '', e: t[8] === 0 ? t[0] : '', at: { slug, c, v, o: t[7] } };
+	study.word = { s: t[6], g: t[3], tr: t[4], m: t[5], ml: parses[t[5]] ?? '', e: t[8] === 0 ? t[0] : '', st: t[8], at: { slug, c, v, o: t[7] } };
 	study.open = true;
 }
 export function clear() { study.word = null; study.verses = []; study.open = false; }

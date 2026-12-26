@@ -3,12 +3,12 @@ import { browser } from '$app/env';
 export type View = 'en' | 'or' | 'pa' | 'il' | 'ri';
 const defaults = {
 	theme: 'auto' as 'auto' | 'light' | 'sepia' | 'dark',
-	face: 'serif' as 'serif' | 'sans',
+	face: 'serif' as 'serif' | 'garamond' | 'sans',
 	size: 19,
 	lead: 1.6,
 	layout: 'auto' as 'auto' | 'pages' | 'scroll',
 	headings: true, numbers: true, notes: true, refs: true, ornament: true,
-	translit: true, gloss: true, strongs: false, parsing: false,
+	translit: true, gloss: true, lemma: false, meaning: false, strongs: false, parsing: false, order: true,
 	view: 'en' as View,
 	left: true, right: true
 };
@@ -31,7 +31,35 @@ export function applyPrefs() {
 }
 export const resetPrefs = () => Object.assign(prefs, defaults, { left: prefs.left, right: prefs.right, view: prefs.view });
 
-export type Place = { slug: string; c: number; v?: number };
-export const place: { last: Place | null } = $state({ last: null });
-export function loadPlace() { try { place.last = JSON.parse(localStorage.getItem('atrium.place') ?? 'null'); } catch { /* none kept */ } }
-export function keepPlace(p: Place) { place.last = p; try { localStorage.setItem('atrium.place', JSON.stringify(p)); } catch { /* not kept */ } }
+export type Place = { slug: string; c: number; v?: number; work?: undefined } | { work: string; page: string; name: string; at?: string; slug?: undefined };
+/** `recent` holds the pages last opened, newest first. */
+export const place: { last: Place | null; recent: Place[] } = $state({ last: null, recent: [] });
+const same = (a: Place, b: Place) => (a.work !== undefined ? a.work === b.work && a.page === (b as typeof a).page : a.slug === b.slug && a.c === (b as typeof a).c);
+function keptRecent(): Place[] { const r = JSON.parse(localStorage.getItem('atrium.recent') ?? '[]'); return Array.isArray(r) ? r.filter(Boolean) : []; }
+export function loadPlace() {
+	try { place.last = JSON.parse(localStorage.getItem('atrium.place') ?? 'null'); } catch { /* none kept */ }
+	try { place.recent = keptRecent(); } catch { /* none kept */ }
+	try { editions.by = JSON.parse(localStorage.getItem('atrium.editions') ?? '{}') ?? {}; } catch { /* none kept */ }
+}
+export function keepPlace(p: Place) {
+	place.last = p;
+	try {
+		localStorage.setItem('atrium.place', JSON.stringify(p));
+		// from what is stored, not from memory: a chapter keeps its place before loadPlace has run, and other tabs add theirs
+		const recent = [p, ...keptRecent().filter((x) => !same(x, p))].slice(0, 7);
+		localStorage.setItem('atrium.recent', JSON.stringify(recent));
+		place.recent = recent;
+	} catch { /* not kept */ }
+}
+
+/** For each work, the edition last read and the one set beside it ('' for none). */
+const editions: { by: Record<string, [ed: string, beside: string]> } = $state({ by: {} });
+/** The address decides; what it leaves out is as it was last time. */
+export function choice(work: string, q: URLSearchParams): [string, string] {
+	const kept = editions.by[work] ?? ['', ''];
+	return q.has('ed') || q.has('with') ? [q.get('ed') ?? '', q.get('with') ?? ''] : [kept[0] ?? '', kept[1] ?? ''];
+}
+export function keepChoice(work: string, ed: string, beside: string) {
+	editions.by[work] = [ed, beside];
+	try { localStorage.setItem('atrium.editions', JSON.stringify(editions.by)); } catch { /* not kept */ }
+}

@@ -5,6 +5,7 @@
 	import type { Snapshot } from '@sveltejs/kit';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Spread from '#lib/ui/Spread.svelte';
+	import Definition from '#lib/ui/Definition.svelte';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { study } from '#lib/study.svelte.ts';
 	import { marks } from '#lib/marks.svelte.ts';
@@ -14,10 +15,11 @@
 	const STEP = 50;
 	let q = $state(''), lang: Lang = $state('en'), scope = $state(''), shown = $state(STEP);
 	let found = $state<Found | null>(null), busy = $state(false), failed = $state(false), answered = $state('');
+	let entriesAll = $state(false);
 	let english = $state<Map<string, string> | null>(null);
 	let col: HTMLDivElement | undefined = $state(), field: HTMLInputElement | undefined = $state();
 
-	const scopes = ['', 'ot', 'nt', ...groups.map((g) => g.id), ...books.map((b) => b.slug)];
+	const scopes = ['', 'ot', 'nt', ...groups.map((g) => g.id), ...books.filter((b) => !b.canon).map((b) => b.slug)];
 	function fromAddress() {
 		const p = new URL(location.href).searchParams;
 		q = p.get('q') ?? '';
@@ -43,7 +45,7 @@
 		try {
 			const [f, en] = await Promise.all([search(...asked), asked[1] === 'en' ? null : englishOf()]);
 			if (my !== seq) return;
-			found = f; english = en; shown = Math.max(want, STEP); want = 0; answered = asked.join('|');
+			found = f; english = en; shown = Math.max(want, STEP); want = 0; entriesAll = false; answered = asked.join('|');
 			if (top >= 0) { await tick(); scroller()?.scrollTo(0, top); top = -1; }
 		} catch { if (my === seq) failed = true; }
 		finally { if (my === seq) busy = false; }
@@ -128,7 +130,7 @@
 								{#each groups.filter((g) => g.t === t) as g}<option value={g.id}>{g.name}</option>{/each}
 							</optgroup>
 						{/each}
-						{#each groups as g}<optgroup label={g.name}>{#each g.books as b}<option value={b.slug}>{b.name}</option>{/each}</optgroup>{/each}
+						{#each groups as g}<optgroup label={g.name}>{#each g.books.filter((b) => !b.canon) as b}<option value={b.slug}>{b.name}</option>{/each}</optgroup>{/each}
 					</select>
 				</label>
 			</div>
@@ -137,15 +139,19 @@
 				{#if failed}<p>The text could not be loaded. Check your connection and search again.</p>
 				{:else if found && q.trim()}
 					{#if found.entries.length}
-						<p class="lemma-line">{#each found.entries as e, i}{i ? '; ' : ''}Strong’s {e.s}{#if e.l}: <span lang={e.s[0] === 'H' ? 'hbo' : 'grc'}>{e.l}</span> <i>{e.t}</i>, “{e.gloss}”{:else}: no such number in the lexicon{/if}{/each}</p>
+						{#each found.entries as { s, w } (s)}
+							<p class="lemma-line">Strong’s {s}{#if w}: <span lang={s[0] === 'H' ? 'hbo' : 'grc'}>{w.l}</span> <i>{w.t}</i>, “{w.gloss}”. <a class="plain" href="/word?s={s}">Full entry</a>{:else}: no such number in the lexicon{/if}</p>
+						{/each}
 					{/if}
 					{#if found.empty}<p>Add a word to look for: a minus sign only leaves words out.</p>
 					{:else if !found.all}<p>Nothing in the {langName} matches <b>{q.trim()}</b>.{#if found.lang !== 'en' && !scriptOf(q) && !translit} Try English.{/if}</p>
 					{:else}
-						<p><b>{found.hits.length.toLocaleString()}</b> {found.hits.length === 1 ? 'verse' : 'verses'} in {scopeName(scope)}{#if scope && found.all !== found.hits.length}<span class="quiet"> · {found.all.toLocaleString()} in all of Scripture</span>{/if}{#if translit}<span class="quiet"> · Latin letters search the transliteration</span>{/if}</p>
+						<p><b>{found.hits.length.toLocaleString()}</b> {found.hits.length === 1 ? 'verse' : 'verses'} in {scopeName(scope)}{#if scope && found.all !== found.hits.length}{' '}<span class="quiet">· {found.all.toLocaleString()} in all of Scripture</span>{/if}{#if translit}{' '}<span class="quiet">· Latin letters search the transliteration</span>{/if}</p>
 					{/if}
-				{:else if busy}<p class="quiet">Opening the text…</p>{/if}
+				{:else if busy}<p class="waiting"><span class="sprite lamp" aria-hidden="true"></span>Opening the text…</p>{/if}
 			</div>
+
+			{#each found?.entries ?? [] as { s, w } (s)}{#if w}<Definition {s} {w} />{/if}{/each}
 
 			{#if found?.all}
 				<details class="spread-inline">
@@ -154,11 +160,19 @@
 				</details>
 			{/if}
 
+			{#if found?.lexicon.length}
+				<section class="lex-found">
+					<h2>In the lexicon <span class="quiet">{found.lexicon.length.toLocaleString()}</span></h2>
+					<ul>{#each found.lexicon.slice(0, entriesAll ? 200 : 4) as e (e.s)}<li><a href="/search?q={e.s}{lang === 'en' ? '' : `&in=${lang}`}"><span class="lx" lang={e.s[0] === 'H' ? 'hbo' : 'grc'}>{e.l}</span> <i>{e.t}</i> <span>{e.gloss}</span> <span class="quiet">{e.s} · {e.n.toLocaleString()} {e.n === 1 ? 'use' : 'uses'}</span></a></li>{/each}</ul>
+					{#if found.lexicon.length > 4 && !entriesAll}<button class="plain" onclick={() => (entriesAll = true)}>{found.lexicon.length > 200 ? 'The first 200' : `All ${found.lexicon.length}`} in the lexicon</button>{/if}
+				</section>
+			{/if}
+
 			{#if mine.length}
 				<section class="mine-found">
 					<h2>In your notes <span class="quiet">{mine.length}</span></h2>
 					<ul>{#each mine.slice(0, 6) as m (m.id)}<li><a href={href(m.slug, m.c, m.vs[0], m.vs.at(-1))}><span class="at">{cite(bySlug.get(m.slug)!, m.c, m.vs)}</span><span class="nt">{m.note}</span></a></li>{/each}</ul>
-					{#if mine.length > 6}<a class="plain" href="/notes?q={encodeURIComponent(q.trim())}">All {mine.length} in your notes</a>{/if}
+					{#if mine.length > 6}<a class="plain" href="/notes">All {mine.length} in your notes</a>{/if}
 				</section>
 			{/if}
 
@@ -197,7 +211,7 @@
 							<div><dt><button class="plain" lang={l === 'en' || /^[a-z]+$/.test(ex) ? 'en' : htmlLang(l)} onclick={() => { q = ex; lang = l; run(); }}>{ex}</button></dt><dd class="quiet">{what}</dd></div>
 						{/each}
 					</dl>
-					<p class="quiet">Search reads the Berean Standard Bible and the Greek and Hebrew beneath it, all of it, every time: counts are exact. Your own notes are searched too.</p>
+					<p class="quiet">Search reads the Berean Standard Bible and the Greek and Hebrew beneath it, all of it, every time: counts are exact. The lexicon is searched with it, by Greek or Hebrew word, in Latin letters or by meaning, and so are your own notes.</p>
 				</section>
 			{/if}
 		</div>

@@ -1,0 +1,46 @@
+{
+  "id": "catechism-of-the-catholic-church",
+  "title": "Catechism of the Catholic Church",
+  "short": "CCC",
+  "aka": [
+    "Catechism",
+    "CCC"
+  ],
+  "author": null,
+  "date": "1992; Latin edition 1997",
+  "year": 1992,
+  "shelf": "catechisms",
+  "group": "Catholic",
+  "also": [],
+  "about": "A four-part catechism. The catalog lists the paragraph ranges for each part.",
+  "unit": "part",
+  "toc": [
+    {
+      "label": "Prologue",
+      "short": "1–25"
+    },
+    {
+      "label": "Part One",
+      "short": "26–1065",
+      "title": "The Profession of Faith"
+    },
+    {
+      "label": "Part Two",
+      "short": "1066–1690",
+      "title": "The Celebration of the Christian Mystery"
+    },
+    {
+      "label": "Part Three",
+      "short": "1691–2557",
+      "title": "Life in Christ"
+    },
+    {
+      "label": "Part Four",
+      "short": "2558–2865",
+      "title": "Christian Prayer"
+    }
+  ],
+  "editions": [],
+  "links": [],
+  "elsewhere": "Catalog entry only. No edition is available to read here."
+}

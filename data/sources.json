@@ -93,6 +93,135 @@
   ]
  },
  {
+  "id": "step-tagged",
+  "title": "STEPBible tagged texts (TAGNT, TAHOT)",
+  "what": "Which meaning or person a shared Strong’s number stands for; which printed Greek editions have each word; English and Hebrew verse numbers",
+  "edition": "Tyndale House, Cambridge",
+  "licence": "CC BY 4.0",
+  "proof": "https://github.com/STEPBible/STEPBible-Data",
+  "note": "Three columns are used. The parsing is not: the files say the Hebrew comes from ETCBC, whose own licence is non-commercial, and the Greek from James Tauber’s, which is share-alike. Neither are the Spanish and the context glosses, which come from a third project.",
+  "files": [
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt",
+    "file": "tagnt1.txt",
+    "sha256": "d4c0c820fdf9f2b450c9f96ce6103d6875028affd2e44094d753f1329ca1fd85",
+    "bytes": 14188364
+   },
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt",
+    "file": "tagnt2.txt",
+    "sha256": "122040eeeaeba50d6abbf67b39cacaff687211bda69b080e5d53927c830d9968",
+    "bytes": 15938967
+   },
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Gen-Deu%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt",
+    "file": "tahot1.txt",
+    "sha256": "7763ef367bb0e6e1c1a95fb9b652e1d611b2481827611433e82abbf229216d70",
+    "bytes": 18190495
+   },
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Jos-Est%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt",
+    "file": "tahot2.txt",
+    "sha256": "b79add01a8c95673e31ec3ab8ad86183d2312cd96421ddf21f3d1f74377526a7",
+    "bytes": 24500357
+   },
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Job-Sng%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt",
+    "file": "tahot3.txt",
+    "sha256": "e0416880bb78f46715bb17ce526b623c3051da0ef83f7bf83beaad350e6272e8",
+    "bytes": 9540663
+   },
+   {
+    "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Isa-Mal%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt",
+    "file": "tahot4.txt",
+    "sha256": "d5a609f5a4b9f7757a2615e55877b07f9f6931a8afccef012c0b4bf662caf540",
+    "bytes": 17977558
+   }
+  ],
+  "status": "in use",
+  "retrieved": "2026-12-25"
+ },
+ {
+  "id": "bdb",
+  "title": "Brown, Driver and Briggs, Hebrew and English Lexicon",
+  "what": "Word study: the outline of senses for Hebrew and Aramaic",
+  "edition": "Oxford, 1906; Open Scriptures XML",
+  "licence": "Text public domain; markup CC BY 4.0",
+  "proof": "https://github.com/openscriptures/HebrewLexicon/blob/master/readme.md",
+  "note": "Its editors call the file a work in progress: most entries give the senses in outline, without the full lists of passages. Entries that only point to another are left out.",
+  "files": [
+   {
+    "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/a961acd2be93a96696a3d328b2b01b4ab36d0039/BrownDriverBriggs.xml",
+    "file": "BrownDriverBriggs.xml",
+    "sha256": "2b52658a4323d91674cda4090ab8b3ebddfff640f4f18143c28300e80b2c38f8",
+    "bytes": 2911253
+   },
+   {
+    "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/a961acd2be93a96696a3d328b2b01b4ab36d0039/LexicalIndex.xml",
+    "file": "LexicalIndex.xml",
+    "sha256": "8f7a605c58899d2f44430149c143c00903976e1e91232476677972a69e5bc85f",
+    "bytes": 1782592
+   },
+   {
+    "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/a961acd2be93a96696a3d328b2b01b4ab36d0039/AugIndex.xml",
+    "file": "AugIndex.xml",
+    "sha256": "e7217ca8ff8ff3f21f9cf1bbe87411adf55f6aa88bcf5ed9ddc886cc6b160c5d",
+    "bytes": 213975
+   }
+  ],
+  "status": "in use",
+  "retrieved": "2026-12-25"
+ },
+ {
+  "id": "clear",
+  "title": "Clear Bible word alignments",
+  "what": "The English of words the Berean tables leave to a neighbour",
+  "edition": "BSB to the Leningrad Codex and to the SBL Greek New Testament, linked by hand by Biblica and BiblioNexus",
+  "licence": "CC BY 4.0",
+  "proof": "https://github.com/Clear-Bible/Alignments",
+  "note": "Used only for verses whose English is Atrium’s own and where every link that can be checked against the Berean tables agrees with them. The SBL text itself is not shown.",
+  "files": [
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/eng/alignments/BSB/SBLGNT-BSB-manual.json",
+    "file": "clear/SBLGNT-BSB-manual.json",
+    "sha256": "5c94608d672d89c25057c6339176be13e3946634afe125e1539e8c87f2dcb164",
+    "bytes": 16027640
+   },
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/eng/alignments/BSB/WLCM-BSB-manual.json",
+    "file": "clear/WLCM-BSB-manual.json",
+    "sha256": "3a7619681cebe2d0768681215456e9ee4701aef72a82af5fc851b31148aa3c1f",
+    "bytes": 42880622
+   },
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/eng/targets/BSB/nt_BSB.tsv",
+    "file": "clear/nt_BSB.tsv",
+    "sha256": "d388c73f52361968eb96761098e983699fdd0dd37272b1d701efebd61a5a36df",
+    "bytes": 6034427
+   },
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/eng/targets/BSB/ot_BSB.tsv",
+    "file": "clear/ot_BSB.tsv",
+    "sha256": "f06c76205f30e3e4a95f884a013c2e65a6df2e0acea3435ad3f2d77f71d003da",
+    "bytes": 19277680
+   },
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/sources/SBLGNT.tsv",
+    "file": "clear/SBLGNT.tsv",
+    "sha256": "df632b6b788aece04ac83495a315ac3933d122dca09da849efb1bc17d9c2a0be",
+    "bytes": 10976793
+   },
+   {
+    "url": "https://raw.githubusercontent.com/Clear-Bible/Alignments/c99bd0ae6946775f932517656308ca19fc706921/data/sources/WLCM.tsv",
+    "file": "clear/WLCM.tsv",
+    "sha256": "eec7b7e31b72019a67a74be0718f3b65efe1e88ce85716ddc194c031a3eb17e8",
+    "bytes": 28766689
+   }
+  ],
+  "status": "in use",
+  "retrieved": "2026-12-25"
+ },
+ {
   "id": "xref",
   "title": "OpenBible.info cross-references",
   "what": "Cross-references, ranked by reader votes",
@@ -115,7 +244,7 @@
  {
   "id": "n1904",
   "title": "Nestle 1904 Greek New Testament",
-  "what": "Checking the Greek; its punctuation; the notes under each verse of the interlinear where its wording differs",
+  "what": "Checking the Greek, its parsing and its Strong’s numbers; its punctuation; the notes under each verse of the interlinear where its wording differs",
   "edition": "biblicalhumanities.org morphology edition",
   "licence": "CC0",
   "proof": "https://github.com/biblicalhumanities/Nestle1904/tree/master/morph",
@@ -134,7 +263,7 @@
  {
   "id": "oshb",
   "title": "Open Scriptures Hebrew Bible",
-  "what": "Checking the Hebrew",
+  "what": "Checking the Hebrew, its parsing and its Strong’s numbers; prefixes, roots and endings; words written one way and read another",
   "edition": "Westminster Leningrad Codex, morphhb",
   "licence": "Text public domain; tagging CC BY 4.0",
   "proof": "https://github.com/openscriptures/morphhb/blob/master/LICENSE.md",
@@ -187,7 +316,7 @@
     }
    }
   ],
-  "status": "checking",
+  "status": "in use",
   "retrieved": "2026-12-20"
  },
  {

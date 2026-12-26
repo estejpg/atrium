@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "ledger": "acb4cf23f280b8981cdb98d9311cb6db63c510f24e98869500e17ac9001b1827",
+  "groups": {
+    "bible": "e16c427f958ba0491bc93d826c7da2d10f3e35ee3f27639df21a17c57369ec01",
+    "books.json": "0dfc502e22c57c806765fe91b58eb6ac244be7fa2bd9f4f3f9dc57b142791740",
+    "checks.json": "47d96640ac0dca0926e8e0b06298abf73f1887f14865c46ce63b9383667b87ab",
+    "early": "43461a18a3b8b18637f464d4ed08e8b206a1fc19ee8621428f2f699fa3e62236",
+    "evidence": "e93cf9ec4931138e213571f04a1207ac59975df5168fb402c30f47b08c3d9b7a",
+    "index.json": "11e3aaca1efad2dd16e4104d75a4a8bdee45bb251553dc1f05df4d076b6efec4",
+    "lib": "db4d4a48cc7d326ad6ea883793aa759f114213d99254da3d64b4fe4f08e5f6de",
+    "library.json": "fe2a937d6c0d4cdedd3adc9e1ab7beea763dcc4807668635973243aa50c9a5a5",
+    "nestle": "2624a13767f5f4fa93ef07d6bc5931ee9d4c40bf885efd26c4eeefb5eecb8bb8",
+    "openapi.json": "dd65a53dd46cce6a0fa99e1e528f30803a570f71e7202544c6321934ecc0f549",
+    "parsing.json": "eaaef94f44d4fe822693fee68563457685898de9752f24210362bd68f4cb6549",
+    "search": "6330b568ea9bfd787679c9b3773486433cbacc4b0ccf11ec2d58c17e79590022",
+    "sources.json": "68b255442efcc5cd9e8adfbd7866f9b969a566bf16d5ec0bce2728f0d2815153",
+    "text": "b14a6cab5bfde2a302c32b0febd8abbfb0c9e5c01462dee94941cd0cfcb97a3e",
+    "word": "f7db1052ec23eee3bead20011bfc18ac4110dedb1b97c6f6c885e16e6e8ad2b3",
+    "word-shards.json": "ddb84aa62dce888dec47c03ae6c27b8e2ed31f55798919bf669f9e89173ac273",
+    "xref": "1e8f994474374a5fba015bfa5593cdc40a2050716db081ea336f9550f6703a93"
+  },
+  "build": "f19bdc80939f046397ca756672324610bd2bcd896caf3df0f1131fa3ba69b900"
+}

@@ -37,7 +37,7 @@ def ledger_ids():
 def nestle():
     """{(book code, chapter): [(verse, word), ...]} in the file's order."""
     out = collections.defaultdict(list)
-    for line in list(open(RAW / 'n1904.csv', encoding='utf-8-sig'))[1:]:
+    for line in (RAW / 'n1904.csv').read_text(encoding='utf-8-sig').splitlines(keepends=True)[1:]:
         ref, word = line.split('\t')[:2]
         book, cv = ref.rsplit(' ', 1)
         c, v = cv.split(':')

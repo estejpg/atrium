@@ -1,0 +1,43 @@
+/* Atrium's design system. Every colour, size and movement the interface uses is named here; app.css only arranges them.
+   The reasons, sources and contrast figures are in docs/DESIGN.md.
+
+   Colour   black, white and one red: the palette of a printed missal, where red marks what guides the reader
+            (numbers, headings, the current place) and black is what is read.
+   Line     two weights. --rule divides parts of the page; --line divides things inside a part.
+   Corner   square, everywhere.
+   Type     four voices: --read for the text, --title for names and headwords, --ui for the interface,
+            --pixel for counts, codes and keys. */
+:root {
+	--page: #fdfdfb; --field: #f1f1ed; --line: #d9d9d3; --rule: #161616; --orn: #b9b9b1;
+	--text: #161616; --quiet: #5a5a56; --rubric: #b3151d; --mark: #ffe79a; --kin: #f4eed8;
+	--scrim: rgb(20 20 18 / .32);
+	--hl-gold: #ffe9a3; --hl-green: #d5edc4; --hl-blue: #cfe4f7; --hl-rose: #fbd6d3; --hl-lilac: #e5dbf5;
+
+	--ui: 'Source Sans 3', 'Helvetica Neue', Arial, sans-serif;
+	--serif: 'Gentium Book Plus', 'Noto Serif Hebrew Variable', Georgia, serif;
+	--greek: 'Gentium Book Plus', Georgia, serif;
+	--hebrew: 'Noto Serif Hebrew Variable', 'Gentium Book Plus', serif;
+	--title: 'EB Garamond', 'Gentium Book Plus', 'Noto Serif Hebrew Variable', Georgia, serif;
+	--pixel: 'Departure Mono', ui-monospace, Menlo, monospace;
+	--read: var(--serif);
+	--size: 19px; --lead: 1.6;
+
+	/* one scale. The pixel face is drawn on an 11px grid, so it is only ever 11px or 22px. */
+	--t0: 11px; --t1: 13px; --t2: 15px; --t3: 17px; --t4: 20px; --t5: 30px; --t6: 46px; --t7: clamp(56px, 9vw, 96px);
+
+	--fast: 120ms; --base: 200ms; --slow: 320ms;
+	--out: cubic-bezier(.19, 1, .22, 1); /* arrives, then settles */
+	--move: cubic-bezier(.32, .72, 0, 1); /* panels, which are large */
+
+	--w-left: 267px; --w-right: 316px; --bar: 56px;
+}
+[data-theme='sepia'] {
+	--page: #f2e8d3; --field: #e6d9bd; --line: #d0bf9b; --rule: #33291c; --orn: #bfab82; --text: #33291c; --quiet: #63533a; --rubric: #96261a; --mark: #f6d27c; --kin: #e9d9ae; --scrim: rgb(58 46 32 / .32);
+	--hl-gold: #f7da88; --hl-green: #d6dfae; --hl-blue: #c8d8d8; --hl-rose: #f1c9b7; --hl-lilac: #decdd6;
+}
+[data-theme='dark'] {
+	--page: #131313; --field: #222221; --line: #373735; --rule: #6b6b67; --orn: #474744; --text: #e8e6df; --quiet: #a5a5a0; --rubric: #f28b7d; --mark: #5c4c17; --kin: #302f28; --scrim: rgb(0 0 0 / .5); color-scheme: dark;
+	--hl-gold: #4f4418; --hl-green: #29452b; --hl-blue: #213a4f; --hl-rose: #52292b; --hl-lilac: #3c3156;
+}
+[data-face='garamond'] { --read: 'EB Garamond Text', 'Gentium Book Plus', 'Noto Serif Hebrew Variable', Georgia, serif; }
+[data-face='sans'] { --read: 'Source Sans 3', 'Gentium Book Plus', 'Noto Serif Hebrew Variable', sans-serif; }

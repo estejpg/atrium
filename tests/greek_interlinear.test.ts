@@ -188,7 +188,9 @@ describe('notes on where the Greek differs from Nestle 1904', () => {
 describe('on every New Testament chapter Atrium builds', () => {
 	const chapters: Chapter[] = [];
 	if (!existsSync(`${DATA}/bible/matthew/1.json`)) throw new Error('run `npm run data` first: these tests read the built chapters');
-	for (const slug of readdirSync(`${DATA}/bible`)) {
+	const ids = JSON.parse(readFileSync(`${DATA}/library.json`, 'utf8')).map((b:{slug:string}) => b.slug);
+	assert.equal(ids.length, 66);
+	for (const slug of ids) {
 		for (const f of readdirSync(`${DATA}/bible/${slug}`)) {
 			const ch = JSON.parse(readFileSync(`${DATA}/bible/${slug}/${f}`, 'utf-8')) as Chapter;
 			if (ch.lang.includes('grc')) chapters.push(ch);

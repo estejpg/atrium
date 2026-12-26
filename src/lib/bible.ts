@@ -1,15 +1,30 @@
 import library from './library.json';
+import deuterocanon from './deuterocanon.json';
 
-export type Book = { slug: string; name: string; short: string; group: string; ch: number; vv: number[]; i: number };
+
+/** The books after the 66 (`canon`: who receives them; `about`: the same in a sentence; `v0`: the first verse of a chapter where it is not 1). */
+export type Book = { slug: string; name: string; short: string; group: string; ch: number; vv: number[]; i: number; canon?: 'dc' | 'orth' | 'app'; about?: string; part?: string; after?: string; v0?: number[] };
+/** What the mark beside a book after the 66 is and means, and whose statement that is. */
+export const CANON: Partial<Record<NonNullable<Book['canon']>, { mark: string }>> = {};
 /** [English, before, after, original, transliteration, parsing, Strong's, order in the original, state, supplied?, note?]
- *  state 1 = not translated, 2 = carried by a neighbouring phrase */
+ *  state 1 = not translated, 2 = carried by a neighbouring phrase, 3 = unresolved */
 export type Token = [string, string, string, string, string, string, string, number, number, string?, number?];
 export type Ref = [label: string, slug: string, ch: number, v1: number, v2: number];
 export type Run = { v: number; n?: 1; t: Token[] };
 export type Block = { k: string; t?: string; x?: Ref[]; r?: Run[] };
 export type Chapter = { b: string; c: number; n: number; lang: string[]; blocks: Block[]; notes: { v: number; h: string }[]; p: Record<string, string> };
 
-export const books: Book[] = (library as Omit<Book, 'i'>[]).map((b, i) => ({ ...b, i }));
+/** `i` is a book's place in the files, which never moves: the 66 first. Reading order is `inOrder`. */
+export const books: Book[] = ([...library, ...deuterocanon] as Omit<Book, 'i'>[]).map((b, i) => ({ ...b, i }));
+export const inOrder: Book[] = books.slice(0, 66);
+// a book may follow one listed after it, so go round until every one has its place
+for (let left = books.slice(66); left.length; ) {
+	const wait = left.filter((b) => { const i = inOrder.findIndex((x) => x.slug === b.after); if (i >= 0) inOrder.splice(i + 1, 0, b); return i < 0; });
+	if (wait.length === left.length) throw new Error(`No book goes before ${wait.map((b) => b.name).join(', ')}`);
+	left = wait;
+}
+const rank = new Map(inOrder.map((b, n) => [b, n]));
+export const byOrder = (a: Book, z: Book) => rank.get(a)! - rank.get(z)!;
 export const bySlug = new Map(books.map((b) => [b.slug, b]));
 
 export const groups = [
@@ -20,9 +35,10 @@ export const groups = [
 	{ id: 'gospels', name: 'Gospels and Acts', t: 'nt' },
 	{ id: 'paul', name: 'Letters of Paul', t: 'nt' },
 	{ id: 'letters', name: 'General letters', t: 'nt' }
-].map((g) => ({ ...g, books: books.filter((b) => b.group === g.id) }));
+].map((g) => ({ ...g, books: inOrder.filter((b) => b.group === g.id) }));
 
-export const testament = (b: Book) => (b.i < 39 ? 'ot' : 'nt');
+const part = new Map(groups.map((g) => [g.id, g.t]));
+export const testament = (b: Book) => part.get(b.group)!;
 export const langName = (code: string) => ({ grc: 'Greek', hbo: 'Hebrew', arc: 'Aramaic' })[code] ?? '';
 export const htmlLang = (code: string) => ({ grc: 'grc', hbo: 'hbo', arc: 'arc' })[code] ?? 'en';
 
@@ -45,7 +61,7 @@ export const href = (slug: string, c: number, v1?: number, v2?: number) => `/bib
 export function neighbour(b: Book, c: number, d: 1 | -1): { b: Book; c: number } | null {
 	const n = c + d;
 	if (n >= 1 && n <= b.ch) return { b, c: n };
-	const o = books[b.i + d];
+	const o = inOrder[rank.get(b)! + d];
 	return o ? { b: o, c: d === 1 ? 1 : o.ch } : null;
 }
 
@@ -54,7 +70,9 @@ const ALIAS: Record<string, string> = {
 	jn: 'john', jhn: 'john', mt: 'matthew', mk: 'mark', mrk: 'mark', lk: 'luke', ro: 'romans', rm: 'romans', gn: 'genesis', ex: 'exodus', lv: 'leviticus', nm: 'numbers', dt: 'deuteronomy',
 	jgs: 'judges', jdg: 'judges', ps: 'psalms', psalm: 'psalms', pss: 'psalms', prv: 'proverbs', qoh: 'ecclesiastes', sg: 'song-of-solomon', song: 'song-of-solomon', sos: 'song-of-solomon', canticles: 'song-of-solomon',
 	songofsongs: 'song-of-solomon', ez: 'ezekiel', ezk: 'ezekiel', dn: 'daniel', jas: 'james', jms: 'james', phil: 'philippians', php: 'philippians', phlm: 'philemon', phm: 'philemon', heb: 'hebrews', rv: 'revelation', apocalypse: 'revelation',
-	'1cor': '1-corinthians', '2cor': '2-corinthians', '1jn': '1-john', '2jn': '2-john', '3jn': '3-john', '1kgs': '1-kings', '2kgs': '2-kings', '1sm': '1-samuel', '2sm': '2-samuel', '1pt': '1-peter', '2pt': '2-peter', '1thes': '1-thessalonians', '2thes': '2-thessalonians', '1tm': '1-timothy', '2tm': '2-timothy', ti: 'titus'
+	'1cor': '1-corinthians', '2cor': '2-corinthians', '1jn': '1-john', '2jn': '2-john', '3jn': '3-john', '1kgs': '1-kings', '2kgs': '2-kings', '1sm': '1-samuel', '2sm': '2-samuel', '1pt': '1-peter', '2pt': '2-peter', '1thes': '1-thessalonians', '2thes': '2-thessalonians', '1tm': '1-timothy', '2tm': '2-timothy', ti: 'titus',
+	tb: 'tobit', tob: 'tobit', jdt: 'judith', jth: 'judith', wis: 'wisdom', ws: 'wisdom', wisdomofsolomon: 'wisdom', sir: 'sirach', ecclus: 'sirach', ecclesiasticus: 'sirach', bar: 'baruch', '1mc': '1-maccabees', '2mc': '2-maccabees', '3mc': '3-maccabees', '4mc': '4-maccabees',
+	'1mac': '1-maccabees', '2mac': '2-maccabees', greekesther: 'esther-greek', azariah: 'song-of-the-three', prayerofazariah: 'song-of-the-three', belandthedragon: 'bel', letterofjeremiah: 'baruch'
 };
 const flat = (s: string) => s.toLowerCase().replace(/^(i{1,3})\s+(?=[a-z])/, (_, x) => x.length + ' ').replace(/[\s.\-]+/g, '');
 const KEYS = books.map((b) => ({ b, full: flat(b.name), short: flat(b.short) }));
@@ -62,9 +80,9 @@ const KEYS = books.map((b) => ({ b, full: flat(b.name), short: flat(b.short) }))
 export function findBooks(q: string): Book[] {
 	const k = flat(q);
 	if (!k) return [];
-	const exact = ALIAS[k] ?? KEYS.find((x) => x.short === k || x.full === k)?.b.slug;
+	const exact = bySlug.get(ALIAS[k]) ?? KEYS.find((x) => x.short === k || x.full === k)?.b;
 	const rest = KEYS.filter((x) => x.full.startsWith(k) || x.short.startsWith(k)).concat(k.length > 2 ? KEYS.filter((x) => !x.full.startsWith(k) && x.full.includes(k)) : []);
-	const list = [...new Set([...(exact ? [bySlug.get(exact)!] : []), ...rest.map((x) => x.b)])];
+	const list = [...new Set([...(exact ? [exact] : []), ...rest.map((x) => x.b)])];
 	return list;
 }
 
@@ -102,3 +120,5 @@ export const verseText = (ts: Token[]) => {
 	return s;
 };
 export const bareWord = (g: string) => g.replace(/(?<=[׃\s])\s*[פס]$/, '').replace(/[׃׀.,;·:\s]+$/, '').trim();
+
+export const kwic = (text: string, at: number, length: number): string[] => (at < 0 ? [text] : [text.slice(0, at), text.slice(at, at + length), text.slice(at + length)]);

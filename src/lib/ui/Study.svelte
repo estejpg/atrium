@@ -4,8 +4,10 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import RefLink from './RefLink.svelte';
-	import { study, clear, say, type Picked } from '#lib/study.svelte.ts';
-	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, htmlLang, type Chapter, type Book } from '#lib/bible.ts';
+	import Definition from './Definition.svelte';
+	import WordFacts from './WordFacts.svelte';
+	import { study, clear, say, pickWord } from '#lib/study.svelte.ts';
+	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, kwic, type Chapter, type Book } from '#lib/bible.ts';
 	import { crossRefs, word, bookText, type Word } from '#lib/data.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
 	import { marks, find, toggleBookmark, paint, writeNote, notesNear, HUES, hueName, type Hue } from '#lib/marks.svelte.ts';
@@ -30,13 +32,13 @@
 
 	/* --- verses ------------------------------------------------------------ */
 	let wide = $state(false);
-	const xr = $derived(crossRefs(book.slug));
+	const xr = $derived(book.canon ? Promise.resolve({}) : crossRefs(book.slug));
 	const words = $derived(vs.length === 1 ? inOriginal(tokens.get(vs[0]) ?? []) : []);
 	function copy(withLink: boolean) {
 		const text = vs.map((v) => (vs.length > 1 ? `${v} ` : '') + verseText(tokens.get(v) ?? [])).join(' ');
 		const ref = cite(book, ch.c, vs);
 		const url = new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href;
-		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (BSB)`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
+		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (${book.canon ? 'WEB Classic' : 'BSB'})`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
 	}
 
 	/* --- the reader's own marks ------------------------------------------------- */
@@ -56,25 +58,14 @@
 	const entry = $derived(w?.s ? word(w.s) : Promise.resolve(undefined));
 	let only = $state(-2), limit = $state(12), inBook = $state(false);
 	$effect(() => { w?.s; only = -2; limit = 12; });
-	const RE = /\[\[([^|]+)\|(\d+)\|(\d+)\|([^\]]+)\]\]/g;
-	function parts(line: string) {
-		const out: (string | { slug: string; c: number; v: number; label: string })[] = [];
-		let i = 0;
-		for (const m of line.matchAll(RE)) { out.push(line.slice(i, m.index), { slug: m[1], c: +m[2], v: +m[3], label: m[4] }); i = m.index! + m[0].length; }
-		out.push(line.slice(i));
-		return out;
-	}
 	function follow(u: Word['u'][0]) {
 		const b = books[u[0]];
 		study.seek = { slug: b.slug, c: u[1], v: u[2], o: u[3] };
 		goto(href(b.slug, u[1], u[2]));
 	}
-	function kwic(text: string, e: string) {
-		if (!e) return [text];
-		const i = text.toLowerCase().indexOf(e.toLowerCase());
-		return i < 0 ? [text] : [text.slice(0, i), text.slice(i, i + e.length), text.slice(i + e.length)];
-	}
-	const isHebrew = (s: string) => s[0] === 'H';
+	/** a word without a number still has its script */
+	const lang = (g: string) => (/\p{Script=Greek}/u.test(g) ? 'grc' : 'hbo');
+	const place = $derived(w ? inOriginal(tokens.get(w.at.v) ?? []).findIndex((t) => t[7] === w.at.o) : -1);
 	/* The strength of a reference is its readers' votes at OpenBible.info. Expanded shows them all. */
 	type X = [number, number, number, number, number];
 	function gather(x: Record<string, X[]>) {
@@ -85,44 +76,44 @@
 </script>
 
 <div class="study" aria-live="polite">
-	{#if w}
+	{#if w && !book.canon}
 		<header class="sh">
 			<button class="ib" onclick={() => (study.word = null)} aria-label="Back to {vs.length ? cite(book, ch.c, vs) : cite(book, ch.c)}"><Icon name="prev" size={14} /></button>
 			<p>Word study</p>
 			<button class="ib" onclick={clear} aria-label="Close the word study"><Icon name="x" size={14} /></button>
 		</header>
 		{#await entry}
-			<p class="quiet pad">Opening the lexicon…</p>
+			<p class="waiting"><span class="sprite lamp" aria-hidden="true"></span>Opening the lexicon…</p>
 		{:then e}
 			<section class="word">
-				<p class="lemma" lang={isHebrew(w.s) ? 'hbo' : 'grc'} dir="auto">{w.g.replace(/[׃׀.,;·:\s]+$/, '')}</p>
-				<p class="tr">{w.tr}{#if w.e}{' '}<span class="quiet">· “{w.e}”</span>{/if}</p>
-				<p class="where">in <a href={href(w.at.slug, w.at.c, w.at.v)}>{cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}</a></p>
-				<dl class="facts">
-					{#if w.ml}<dt>Parsing</dt><dd>{w.ml.replace(/ \| /g, ' · ')}<span class="code">{w.m}</span></dd>{/if}
-					{#if e}
-						<dt>Lexical form</dt><dd><span lang={isHebrew(w.s) ? 'hbo' : 'grc'}>{e.l}</span> <i>{e.t}</i></dd>
-						<dt>Part of speech</dt><dd>{e.pos}</dd>
-						<dt>Gloss</dt><dd>{e.gloss}</dd>
-						<dt>Strong’s</dt><dd>{w.s}</dd>
-					{:else if !w.s}
-						<dt>Strong’s</dt><dd class="quiet">The source gives this word no number, so there is no lexicon entry or concordance for it.</dd>
-					{/if}
-				</dl>
+				<p class="lemma" lang={lang(w.g)} dir="auto">{w.g.replace(/[׃׀.,;·:\s]+$/, '')}</p>
+				<p class="tr">{w.tr || "Transliteration unavailable"}{#if w.e}{' '}<span class="quiet">· “{w.e}”</span>{/if}</p>
+				<p class="where">as written in <a href={href(w.at.slug, w.at.c, w.at.v)}>{cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}</a></p>
+				{#if place >= 0}<WordFacts {w} i={place} />{/if}
+				{#if !w.s}<p class="quiet unnumbered">The source gives this word no Strong’s number, so it has no lexicon entry or concordance. Such words are mostly a preposition with an ending.</p>{/if}
 			</section>
 			{#if e}
+				{const mine = $derived(e.u.find((u) => books[u[0]].slug === w.at.slug && u[1] === w.at.c && u[2] === w.at.v && u[3] === w.at.o))}
+				{const sense = $derived(e.x && mine && mine[7] >= 0 ? e.x[mine[7]] : undefined)}
+				<section class="lexical">
+					<h3>Dictionary form</h3>
+					<p class="headword"><span lang={lang(e.l)}>{e.l}</span> <i>{e.t}</i></p>
+					<dl class="facts">
+						<dt>Meaning</dt><dd>{sense ? sense[4] : e.gloss} · <a class="ref" href={sense ? '/sources#step-tagged' : '/sources#step'}>STEP Bible</a>{#if e.x}<span class="sub-line quiet">{sense ? `One of ${e.x.length} this number stands for` : `This number stands for ${e.x.length}; which one is meant here is not recorded`}</span>{/if}</dd>
+						<dt>Class</dt><dd>{sense ? sense[3] : e.pos}</dd>
+						<dt>Strong’s</dt><dd><span class="px-n">{w.s}</span></dd>
+					</dl>
+					<a class="btn entry-link" href="/word?s={w.s}">Open the full entry <Icon name="arrow" size={14} /></a>
+				</section>
+			{/if}
+			{#if e}
 				{const list = $derived(e.u.filter((u) => (only === -2 || u[5] === only) && (!inBook || u[0] === book.i)))}
-				{#if e.def.length}
-					<details class="def">
-						<summary>Definition <span class="quiet">{isHebrew(w.s) ? 'Strong, 1890' : 'STEP Bible lexicon'}</span></summary>
-						{#each e.def.slice(0, 18) as line}<p>{#each parts(line) as p}{#if typeof p === 'string'}{p}{:else}<RefLink slug={p.slug} c={p.c} v1={p.v} label={p.label} />{/if}{/each}</p>{/each}
-					</details>
-				{/if}
+				<Definition s={w.s} w={e} />
 				<section class="conc">
-					<h3>Concordance <span class="quiet">{list.length} {list.length === 1 ? 'use' : 'uses'}{inBook ? ` in ${book.name}` : ''}</span></h3>
+					<h3>Concordance <span class="quiet">{list.length.toLocaleString('en')} {list.length === 1 ? 'use' : 'uses'}{inBook ? ` in ${book.name}` : ''}</span></h3>
 					<div class="chips" role="group" aria-label="Translated as">
 						<button class={[{ on: only === -2 }]} onclick={() => (only = -2)}>All</button>
-						{#each e.r.slice(0, 7) as [r, n], i}<button class={[{ on: only === i }]} onclick={() => { only = i; limit = 12; }}>{r} <span>{n}</span></button>{/each}
+						{#each e.r.slice(0, 7) as [r, n], i}<button class={[{ on: only === i }]} onclick={() => { only = i; limit = 12; }}>{r} <span>{n.toLocaleString('en')}</span></button>{/each}
 						<button class={[{ on: inBook }]} aria-pressed={inBook} onclick={() => { inBook = !inBook; limit = 12; }}>This book</button>
 					</div>
 					<ol class="uses">
@@ -131,8 +122,8 @@
 							{const here = $derived(w.at.slug === b.slug && w.at.c === u[1] && w.at.v === u[2] && w.at.o === u[3])}
 							<li class={[{ here }]}>
 								<button onclick={() => follow(u)}>
-									<span class="at">{cite(b, u[1], [u[2]])} <span lang={isHebrew(w.s) ? 'hbo' : 'grc'} class="form">{e.f[u[4]]}</span></span>
-									{#await bookText(b.slug)}<span class="kw quiet">…</span>{:then t}{const bits = $derived(kwic(t[u[1]]?.[u[2]] ?? '', u[5] >= 0 ? e.r[u[5]][0] : ''))}<span class="kw">{bits[0]}{#if bits[1]}<mark>{bits[1]}</mark>{bits[2]}{/if}</span>{/await}
+									<span class="at">{cite(b, u[1], [u[2]])} <span lang={lang(w.g)} class="form">{e.f[u[4]]}</span></span>
+									{#await bookText(b.slug)}<span class="kw quiet">…</span>{:then t}{const bits = $derived(kwic(t[u[1]]?.[u[2]] ?? '', u[8], u[5] >= 0 ? e.r[u[5]][0].length : 0))}<span class="kw">{bits[0]}{#if bits[1]}<mark>{bits[1]}</mark>{bits[2]}{/if}</span>{/await}
 								</button>
 							</li>
 						{/each}
@@ -172,23 +163,23 @@
 			{/if}
 			<p class="quiet hint">Shift-click a verse number to select a range. <kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
 		</div>
-		{#if words.length}
+		{#if words.length && !book.canon}
 			<section>
 				<h3>Words <span class="quiet">{langName(words[0][6]?.[0] === 'H' ? 'hbo' : 'grc')}, in order</span></h3>
 				<ul class="wlist" dir={words[0][6]?.[0] === 'H' ? 'rtl' : 'ltr'}>
 					{#each words as t}
-						<li><button onclick={() => { study.word = { s: t[6], g: t[3], tr: t[4], m: t[5], ml: ch.p[t[5]] ?? '', e: t[8] === 0 ? t[0] : '', at: { slug: book.slug, c: ch.c, v: vs[0], o: t[7] } }; }}>
-							<span class="g" lang={t[6]?.[0] === 'H' ? 'hbo' : 'grc'}>{t[3].replace(/[׃׀.,;·:\s]+$/, '')}</span><span class="e" dir="ltr">{t[8] === 0 ? t[0] : '—'}</span>
+						<li><button onclick={() => pickWord(t, book.slug, ch.c, vs[0], ch.p)}>
+							<span class="g" lang={t[6]?.[0] === 'H' ? 'hbo' : 'grc'}>{t[3].replace(/[׃׀.,;·:\s]+$/, '')}</span><span class="e" dir="ltr">{['', '–', '·', '?'][t[8]] || t[0]}</span>
 						</button></li>
 					{/each}
 				</ul>
 			</section>
 		{/if}
-		{#await xr then x}
+		{#if !book.canon}{#await xr then x}
 			{const refs = $derived(gather(x))}
 			<section>
 				<h3>Cross-references <span class="quiet">{refs.length}</span></h3>
-				{#if refs.length}
+				<p class="quiet"><a class="ref" href="/sources#xref">OpenBible</a> suggestions, ranked by votes</p>{#if refs.length}
 					<div class="chips" role="group" aria-label="How many">
 						<button class={[{ on: !wide }]} aria-pressed={!wide} onclick={() => (wide = false)}>Standard</button>
 						<button class={[{ on: wide }]} aria-pressed={wide} onclick={() => (wide = true)}>Expanded</button>
@@ -204,7 +195,7 @@
 					</ol>
 				{:else}<p class="quiet">None recorded for {vs.length > 1 ? 'these verses' : 'this verse'}.</p>{/if}
 			</section>
-		{/await}
+		{/await}{/if}
 		<section class="later">
 			<h3>Coming to this panel</h3>
 			<p class="quiet">Excerpts from the Fathers on this verse.</p>
@@ -226,11 +217,11 @@
 			</section>
 		{/if}
 		<section>
-			<h3>Study</h3>
-			<p class="quiet">Choose a verse number for its cross-references and words, or any word for the {original} behind it, its forms and every place it occurs.</p>
+			<h3 class="lit"><span class="sprite lamp" style="--z:3" aria-hidden="true"></span>Study</h3>
+			{#if book.canon}<p class="quiet">Choose a verse number to save a mark or copy a reference.</p>{:else}<p class="quiet">Choose a verse number for its cross-references and words, or any word for the {original} behind it, its forms and every place it occurs.</p>{/if}
 		</section>
 	{/if}
 	<footer class="ed">
-		<p><b>Berean Standard Bible</b>, public domain. {original} from the Berean tables{ch.lang.includes('grc') ? ' (Nestle base text)' : ' (Westminster Leningrad Codex)'}. Lexicon <a href="https://www.stepbible.org" rel="external">STEP Bible</a>, CC BY{ch.lang.includes('grc') ? '' : ', with Strong’s definitions'}. Cross-references <a href="https://www.openbible.info/labs/cross-references/" rel="external">OpenBible.info</a>, CC BY. <a href="/sources">All sources</a></p>
+		{#if book.canon}<p>World English Bible Classic · 2020 · eBible.org</p>{:else}<p><b>Berean Standard Bible</b>, public domain. {original} from the Berean tables{ch.lang.includes('grc') ? ' (Nestle base text)' : ' (Westminster Leningrad Codex)'}. Lexicon <a href="https://www.stepbible.org" rel="external">STEP Bible</a>, CC BY{ch.lang.includes('grc') ? '' : ', with Strong’s definitions'}. Cross-references <a href="https://www.openbible.info/labs/cross-references/" rel="external">OpenBible.info</a>, CC BY. <a href="/sources">All sources</a></p>{/if}
 	</footer>
 </div>

@@ -42,6 +42,18 @@ SEARCHES = {
     "Strong's G3056": ('G3056', 'en', ''),
     "Strong's H430": ('H430', 'en', ''),
 }
+# name: (query, language), counted in the lexicon
+LEXICON = {
+    'a meaning': ('love', 'en'),
+    'the start of a meaning': ('lov*', 'en'),
+    'two words of a meaning': ('burnt offering', 'en'),
+    'a meaning, less a word': ('grace -law', 'en'),
+    'a Greek word in Latin letters, among the English': ('logos', 'en'),
+    'a Greek word': ('λόγος', 'grc'),
+    'a Hebrew word without points': ('אלהים', 'hbo'),
+    'a Hebrew word in Latin letters': ('reshit', 'hbo'),
+    'a meaning, among the Hebrew only': ('beginning', 'hbo'),
+}
 GROUP = {b['slug']: b['group'] for b in LIB}
 
 
@@ -123,15 +135,32 @@ def count(q, lang, scope, all_verses):
     return n
 
 
+def count_entries(q, lang):
+    """Entries with every word asked for, read from the word files themselves."""
+    n = 0
+    for f in (DATA / 'word').glob('*.json'):
+        for s, w in json.loads(f.read_text()).items():
+            if lang != 'en' and s[0] != {'grc': 'G', 'hbo': 'H'}[lang]:
+                continue
+            latin = ''.join(c for c in strip(w['t'].lower()) if c.isalnum() or c in ' ,')
+            seq = [x for name in w['l'].split(',') for x in orig_words(name)] + re.findall(r'[a-z0-9]+', latin) + words(w['gloss'])
+            parts = [(p[0] == '-', p.lstrip('-')) for p in q.split()]
+            n += all(has(seq, words(p.rstrip('*')) if re.match(r'[a-z]', p) else orig_words(p), p.endswith('*')) != neg for neg, p in parts)
+    return n
+
+
 def main():
     all_verses = list(verses())
     want = {name: {'q': q, 'in': lang, 's': scope, 'n': count(q, lang, scope, all_verses)} for name, (q, lang, scope) in SEARCHES.items()}
+    lex = {name: {'q': q, 'in': lang, 'n': count_entries(q, lang)} for name, (q, lang) in LEXICON.items()}
     if '--js' in sys.argv:
-        print(f'const EXPECT = {json.dumps(want, ensure_ascii=False)};')
+        print(f'const EXPECT = {json.dumps(want, ensure_ascii=False)}, LEXICON = {json.dumps(lex, ensure_ascii=False)};')
         print((ROOT / 'tests/search.js').read_text())
     else:
         for name, w in want.items():
             print(f"{w['n']:>6}  {name}: {w['q']} ({w['in']}{', ' + w['s'] if w['s'] else ''})")
+        for name, w in lex.items():
+            print(f"{w['n']:>6}  in the lexicon, {name}: {w['q']} ({w['in']})")
 
 
 if __name__ == '__main__':

@@ -16,6 +16,8 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs); c = (a.get('class') or '').split()
         if a.get('id'): self.ids.append(a['id'])
+        if 'vs' in c and a.get('data-vs') and int(a['data-vs']) in self.v:
+            self.v[int(a['data-vs'])] += ' '  # verse resumes in another block
         if tag == 'p' and 'edition' in c: self.source = True
         if tag not in VOID: self.stack.append((tag, a.get('data-vs') if 'vs' in c else None, 'fn' in c))
     def handle_startendtag(self, tag, attrs): pass
@@ -28,7 +30,8 @@ class Page(HTMLParser):
         elif self.stack and any(t == 'h1' for t, _, _ in self.stack): self.h1 += d
 
 
-flat = lambda s: re.sub(r'\s+', '', s)
+from contract import normalize
+def flat(s): return normalize(re.sub(r" *— *", "—", s))
 
 
 def book(slug):

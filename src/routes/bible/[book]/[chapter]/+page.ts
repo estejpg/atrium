@@ -1,3 +1,4 @@
+import { resource, Incompatible } from '#lib/edition.ts';
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import { books, bySlug, type Chapter } from '#lib/bible.ts';
@@ -9,19 +10,23 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	const book = bySlug.get(params.book);
 	const c = Number(params.chapter);
 	if (!book || !Number.isInteger(c) || c < 1 || c > book.ch) error(404, 'There is no such chapter.');
-	const r = await fetch(`/data/bible/${book.slug}/${c}.json`);
-	if (!r.ok) error(r.status, 'This chapter could not be loaded.');
-	const ch = (await r.json()) as Chapter;
-	// Where the Greek differs in wording from Nestle 1904 (pipeline/greek.py); only kept if built against this text.
-	// The chapter still opens without them (tests/greek.py and the Greek tests check every chapter has its file).
+	let ch: Chapter;
+	try {
+		ch = JSON.parse(await resource(`bible/${book.slug}/${c}.json`,fetch));
+		if (ch.b !== book.slug || ch.c !== c) throw new Incompatible();
+	} catch { error(503, 'This chapter could not be verified. Please reload.'); }
 	let nestle: Record<string, Difference[]> = {};
-	if (ch.lang.includes('grc')) {
+	let comparison = 'not applicable';
+	if (!book.canon && ch.lang.includes('grc')) {
 		try {
-			const n = await fetch(`/data/nestle/${book.slug}/${c}.json`);
-			if (n.ok) nestle = differencesFor((await n.json()) as EditionDifferences, 'grc') ?? {};
-		} catch {
-			// The development server throws, rather than answering 404, for a file removed since it started.
+			const file = JSON.parse(await resource(`nestle/${book.slug}/${c}.json`, fetch)) as EditionDifferences;
+			const differences = differencesFor(file, 'grc');
+			if (!differences || file.reference !== 'n1904') throw new Incompatible();
+			nestle = differences;
+			comparison = 'verified';
+		} catch (e) {
+			comparison = e instanceof Incompatible ? 'incompatible' : 'unavailable';
 		}
 	}
-	return { book, ch, nestle };
+	return { book, ch, nestle, comparison };
 };

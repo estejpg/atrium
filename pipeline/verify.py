@@ -5,7 +5,9 @@
   Greek     every NT verse, word by word             ~ Nestle 1904 (biblicalhumanities, CC0)
   Hebrew    every OT verse, letters and vowels       ~ Westminster Leningrad Codex (OSHB)
   Structure 66 books, 1189 chapters, no missing word, every Strong's number resolves
-  Search    every verse the reader shows is in the search files, word for word
+  Evidence  one line for every original word, in order; the English a word is tied to is English that verse has; and how
+            often separate work agrees with the reader's table on the word, its number, its parsing and its English
+  Search    every verse the reader shows is in the search files, word for word, and every lexicon entry
 
 Writes docs/verification.json; exits 1 if a threshold is missed.
 """
@@ -13,11 +15,12 @@ import collections, difflib, json, re, sys, unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
+from contract import exact, unique
 from books import BOOKS, BY_NAME
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW, OUT = ROOT / 'data/raw', ROOT / 'static/data'
-load = lambda p: json.loads(p.read_text(encoding='utf-8'))
+load = lambda p: json.loads(p.read_text(encoding='utf-8'), object_pairs_hook=unique)
 report, fails = {}, []
 
 
@@ -48,12 +51,20 @@ squash = lambda s: re.sub(r'\s+', ' ', s).strip()
 ok, bad = 0, []
 lines = [l.rstrip('\r\n').split('\t') for l in open(RAW / 'bsb.txt', encoding='utf-8-sig')][3:]
 texts = {b['slug']: load(OUT / 'text' / f"{b['slug']}.json") for b in BOOKS}
+expected = {}
 for ref, want in ((l[0], l[1] if len(l) > 1 else '') for l in lines if ':' in l[0]):
     name, cv = ref.rsplit(' ', 1); c, v = cv.split(':')
-    got = texts[BY_NAME[name]['slug']][c].get(v, '')
+    key = BY_NAME[name]['slug'], c, v
+    if key in expected: raise ValueError('Duplicate '+ref)
+    expected[key] = want
+    got = texts[key[0]][c][v]
     if squash(got) == squash(want): ok += 1
     else: bad.append([ref, squash(want), squash(got)])
-check('English verses identical to the BSB plain-text release', ok, ok + len(bad), 99.5, bad)
+actual = {(s,c,v):t for s,chs in texts.items() for c,vs in chs.items() for v,t in vs.items()}
+if len(expected)!=31102 or len(chapters)!=1189 or set(p.stem for p in (OUT/'text').glob('*.json'))!=set(texts):
+    raise ValueError('Unexpected BSB scope')
+exact(expected,actual)
+check('English verses identical to the BSB plain-text release', ok, ok + len(bad), 100, bad)
 
 # --- Greek
 strip = lambda s: re.sub(r'[^\w]', '', ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c))).lower().replace('ς', 'σ')
@@ -132,16 +143,57 @@ for (slug, c), ch in chapters.items():
                 if lex.get(t[6], {}).get('gloss') and t[4] and t[5] in ch['p']: z += 1
                 else: bad.append([f"{slug} {c}:{run['v']}", t[3], t[6], t[4], t[5]])
 check('Numbered words with a lexicon entry, transliteration and parsing', z, n, 99.9, bad)
-n = z = 0; bad = []
+n = z = marked = exact = 0; bad = []
 for s, w in lex.items():
-    for bi, c, v, o, f, r in w['u']:
+    for bi, c, v, o, f, r, code, sense, at in w['u']:
         n += 1
+        if r >= 0:
+            said = w['r'][r][0]; here = texts[BOOKS[bi]['slug']][str(c)][str(v)]
+            marked += 1; exact += here[at:at + len(said)].lower() == said and at >= 0
         t = where.get((BOOKS[bi]['slug'], c, v, o))
-        if t and t[6] == s and w['f'][f] in t[3] and (r < 0 or w['r'][r][0] == t[0].lower()): z += 1
+        if t and t[6] == s and w['f'][f] in t[3] and (r < 0 or w['r'][r][0] == t[0].lower()) and w['p'][code] == t[5] and -1 <= sense < len(w.get('x', [])): z += 1
         else: bad.append([s, BOOKS[bi]['slug'], c, v])
 check('Concordance entries that land on the right word', z, n, 100, bad)
+check('Concordance entries that mark the English of that very word', exact, marked, 99.9, [])
 report['Known gap: original words the source gives no Strong number (mostly preposition + pronoun, such as lo, li)'] = {'count': bare}
 print('note', bare, 'original words carry no Strong’s number in the source table')
+
+# --- evidence: what separate work says of each word (pipeline/words.py)
+only = lambda s: [w.replace('’', '') for w in re.findall(r"[a-z0-9’]+", s.lower().replace("'", '’')) if w.strip('’')]
+n = z = tied = held = blank = 0; bad, loose = [], []
+for (slug, c), ch in chapters.items():
+    ev = load(OUT / 'evidence' / slug / f'{c}.json')
+    verses = collections.defaultdict(list)
+    for k in ch['blocks']:
+        for run in k.get('r', []): verses[run['v']] += run['t']
+    for v, tokens in verses.items():
+        ws = sorted((t for t in tokens if t[3]), key=lambda t: t[7])
+        rows = ev['words'].get(str(v), [])
+        n += len(ws)
+        blank += sum(t[8] == 3 for t in ws)
+        if len(rows) != len(ws): bad.append([f'{slug} {c}:{v}', len(ws), len(rows)]); continue
+        for t, r in zip(ws, rows):
+            sense, pieces, numbers, parsing, editions, english, written = r + [0] * (7 - len(r))
+            if (not sense or sense[:5] == f'{t[6][0]}{int(t[6][1:]):04d}') and (parsing in (0, 1) or parsing[1] in ev['parsing']): z += 1
+            else: bad.append([f'{slug} {c}:{v}', t[3], t[6], sense, parsing])
+            if english:
+                tied += 1
+                have = only(' '.join(tokens[i][1] + ' ' + tokens[i][0] + ' ' + tokens[i][2] for i in english[1]))
+                if set(only(english[0])) <= set(have): held += 1
+                else: loose.append([f'{slug} {c}:{v}', t[3], english[0], ' '.join(have)])
+check('Original words with a line of evidence that belongs to them', z, n, 100, bad)
+check('English named for a carried or blank word that stands in its verse', held, tied, 100, loose)
+report['Known gap: original words the source leaves without saying how they are rendered'] = {'count': blank}
+print('note', blank, 'original words have a blank English cell in the source table: shown as unsaid, not as untranslated')
+E = load(ROOT / 'docs/evidence.json')
+for name, z, n, need in (
+    ('Greek words also in the Nestle 1904 morphology', E['greek words found in Nestle 1904'], E['greek words'], 98.5),
+    ('Greek numbers it shares', E['greek numbers Nestle 1904 shares'], E['greek words found in Nestle 1904'], 98.5),
+    ('Greek parsings it does not contradict', E['greek parsing 1'] + E['greek parsing 2'], E['greek words found in Nestle 1904'], 99),
+    ('Hebrew words also in the Open Scriptures Hebrew Bible', E['hebrew words found in Open Scriptures'], E['hebrew words'], 99.9),
+    ('Hebrew numbers it shares', E['hebrew numbers Open Scriptures shares'], E['hebrew words found in Open Scriptures'] - E['hebrew words without a number, taken apart'], 98.5),
+    ('Hebrew parsings it does not contradict', E['hebrew parsing 1'] + E['hebrew parsing 2'], E['hebrew parsing 1'] + E['hebrew parsing 2'] + E['hebrew parsing 3'], 98.5),
+    ('Rendered words tied by hand elsewhere to the same English', E['rendered words tied to the same English'], E['rendered words compared'], 96)): check(name, z, n, need, [])
 
 # --- search: the files search reads hold exactly what the reader shows
 SEARCH = OUT / 'search'
@@ -175,6 +227,12 @@ for lang, name in (('grc', 'Greek'), ('hbo', 'Hebrew and Aramaic')):
             if got and got[0] == [mark(t) for t in ws] and len(got[1]) == len(ws): z += 1
             else: bad.append(f'{slug} {c}:{v}')
     check(f'Verses in the {name} search file, word for word', z, n, 100, bad)
+listed = {}
+for line in open(SEARCH / 'lex.tsv', encoding='utf-8'):
+    s, *rest = line.rstrip('\n').split('\t')
+    listed[s] = rest
+bad = [s for s in lex.keys() | listed.keys() if s not in lex or listed.get(s) != [lex[s]['l'], lex[s]['t'], lex[s]['gloss'], str(len(lex[s]['u']))]]
+check('Lexicon entries in the search list, with their uses counted', len(lex) - len(bad), len(lex), 100, bad)
 
 for k in report.values():
     if 'differences' in k: k['differences'] = k['differences'][:400]

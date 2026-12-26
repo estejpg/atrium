@@ -3,7 +3,7 @@
   "match": 31102,
   "of": 31102,
   "percent": 100.0,
-  "needed": 99.5,
+  "needed": 100,
   "differences": []
  },
  "Greek words matching Nestle 1904 (letters)": {
@@ -4589,8 +4589,81 @@
   "needed": 100,
   "differences": []
  },
+ "Concordance entries that mark the English of that very word": {
+  "match": 381949,
+  "of": 381949,
+  "percent": 100.0,
+  "needed": 99.9,
+  "differences": []
+ },
  "Known gap: original words the source gives no Strong number (mostly preposition + pronoun, such as lo, li)": {
   "count": 6038
+ },
+ "Original words with a line of evidence that belongs to them": {
+  "match": 443625,
+  "of": 443625,
+  "percent": 100.0,
+  "needed": 100,
+  "differences": []
+ },
+ "English named for a carried or blank word that stands in its verse": {
+  "match": 19939,
+  "of": 19939,
+  "percent": 100.0,
+  "needed": 100,
+  "differences": []
+ },
+ "Known gap: original words the source leaves without saying how they are rendered": {
+  "count": 2503
+ },
+ "Greek words also in the Nestle 1904 morphology": {
+  "match": 136612,
+  "of": 138131,
+  "percent": 98.9,
+  "needed": 98.5,
+  "differences": []
+ },
+ "Greek numbers it shares": {
+  "match": 135195,
+  "of": 136612,
+  "percent": 98.963,
+  "needed": 98.5,
+  "differences": []
+ },
+ "Greek parsings it does not contradict": {
+  "match": 135692,
+  "of": 136612,
+  "percent": 99.327,
+  "needed": 99,
+  "differences": []
+ },
+ "Hebrew words also in the Open Scriptures Hebrew Bible": {
+  "match": 305397,
+  "of": 305494,
+  "percent": 99.968,
+  "needed": 99.9,
+  "differences": []
+ },
+ "Hebrew numbers it shares": {
+  "match": 296648,
+  "of": 299361,
+  "percent": 99.094,
+  "needed": 98.5,
+  "differences": []
+ },
+ "Hebrew parsings it does not contradict": {
+  "match": 301654,
+  "of": 305106,
+  "percent": 98.869,
+  "needed": 98.5,
+  "differences": []
+ },
+ "Rendered words tied by hand elsewhere to the same English": {
+  "match": 349865,
+  "of": 360655,
+  "percent": 97.008,
+  "needed": 96,
+  "differences": []
  },
  "Verses in the English search file, word for word": {
   "match": 31086,
@@ -4609,6 +4682,13 @@
  "Verses in the Hebrew and Aramaic search file, word for word": {
   "match": 23144,
   "of": 23144,
+  "percent": 100.0,
+  "needed": 100,
+  "differences": []
+ },
+ "Lexicon entries in the search list, with their uses counted": {
+  "match": 13876,
+  "of": 13876,
   "percent": 100.0,
   "needed": 100,
   "differences": []

@@ -1,0 +1,1901 @@
+{
+ "slugs": [
+  "genesis",
+  "exodus",
+  "leviticus",
+  "numbers",
+  "deuteronomy",
+  "joshua",
+  "judges",
+  "ruth",
+  "1-samuel",
+  "2-samuel",
+  "1-kings",
+  "2-kings",
+  "1-chronicles",
+  "2-chronicles",
+  "ezra",
+  "nehemiah",
+  "esther",
+  "job",
+  "psalms",
+  "proverbs",
+  "ecclesiastes",
+  "song-of-solomon",
+  "isaiah",
+  "jeremiah",
+  "lamentations",
+  "ezekiel",
+  "daniel",
+  "hosea",
+  "joel",
+  "amos",
+  "obadiah",
+  "jonah",
+  "micah",
+  "nahum",
+  "habakkuk",
+  "zephaniah",
+  "haggai",
+  "zechariah",
+  "malachi",
+  "matthew",
+  "mark",
+  "luke",
+  "john",
+  "acts",
+  "romans",
+  "1-corinthians",
+  "2-corinthians",
+  "galatians",
+  "ephesians",
+  "philippians",
+  "colossians",
+  "1-thessalonians",
+  "2-thessalonians",
+  "1-timothy",
+  "2-timothy",
+  "titus",
+  "philemon",
+  "hebrews",
+  "james",
+  "1-peter",
+  "2-peter",
+  "1-john",
+  "2-john",
+  "3-john",
+  "jude",
+  "revelation"
+ ],
+ "blankBSB": [
+  "acts 15:34",
+  "acts 24:7",
+  "acts 28:29",
+  "acts 8:37",
+  "john 5:4",
+  "luke 17:36",
+  "luke 23:17",
+  "mark 11:26",
+  "mark 15:28",
+  "mark 7:16",
+  "mark 9:44",
+  "mark 9:46",
+  "matthew 17:21",
+  "matthew 18:11",
+  "matthew 23:14",
+  "romans 16:24"
+ ],
+ "numbered": [
+  [
+   "1-chronicles 11:26#2",
+   262445,
+   "H6214",
+   "parsing"
+  ],
+  [
+   "1-chronicles 12:40#3",
+   263659,
+   "H5704",
+   "parsing"
+  ],
+  [
+   "1-chronicles 13:6#6",
+   263821,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-chronicles 13:11#10",
+   263950,
+   "H6560",
+   "parsing"
+  ],
+  [
+   "1-chronicles 13:13#12",
+   264000,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 13:14#5",
+   264018,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 13:14#14",
+   264026,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 15:18#15",
+   264791,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 15:21#3",
+   264845,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 15:24#13",
+   264909,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 15:25#14",
+   264939,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 16:5#10",
+   265163,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 16:38#0",
+   265766,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 16:38#5",
+   265770,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 19:6#17",
+   267157,
+   "H763",
+   "parsing"
+  ],
+  [
+   "1-chronicles 2:16#7",
+   254714,
+   "H6214",
+   "parsing"
+  ],
+  [
+   "1-chronicles 2:50#10",
+   255400,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-chronicles 2:52#4",
+   255434,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-chronicles 2:53#1",
+   255450,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-chronicles 2:54#5",
+   255475,
+   "H5854",
+   "parsing"
+  ],
+  [
+   "1-chronicles 25:4#12",
+   270338,
+   "H7320",
+   "parsing"
+  ],
+  [
+   "1-chronicles 26:4#0",
+   270896,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 26:8#3",
+   270983,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "1-chronicles 27:7#3",
+   271668,
+   "H6214",
+   "parsing"
+  ],
+  [
+   "1-chronicles 3:20#4",
+   255859,
+   "H3142",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:20#10",
+   256376,
+   "H1132",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:22#8",
+   256422,
+   "H3433",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:28#4",
+   256538,
+   "H2705",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:31#0",
+   256576,
+   "H1024",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:31#2",
+   256578,
+   "H2702",
+   "parsing"
+  ],
+  [
+   "1-chronicles 4:31#4",
+   256580,
+   "H1011",
+   "parsing"
+  ],
+  [
+   "1-chronicles 5:6#4",
+   256957,
+   "H8407",
+   "parsing"
+  ],
+  [
+   "1-chronicles 5:8#12",
+   257004,
+   "H1186",
+   "parsing"
+  ],
+  [
+   "1-chronicles 5:26#10",
+   257414,
+   "H8407",
+   "parsing"
+  ],
+  [
+   "1-chronicles 6:69#5",
+   258734,
+   "H1667",
+   "parsing"
+  ],
+  [
+   "1-chronicles 7:24#10",
+   259518,
+   "H242",
+   "parsing"
+  ],
+  [
+   "1-chronicles 8:34#4",
+   260383,
+   "H4807",
+   "parsing"
+  ],
+  [
+   "1-chronicles 9:40#4",
+   261362,
+   "H4810",
+   "parsing"
+  ],
+  [
+   "1-kings 1:9#10",
+   212901,
+   "H5883",
+   "parsing"
+  ],
+  [
+   "1-kings 20:1#0",
+   230714,
+   "H1130",
+   "parsing"
+  ],
+  [
+   "1-kings 20:16#2",
+   231123,
+   "H1130",
+   "parsing"
+  ],
+  [
+   "1-kings 20:30#13",
+   231508,
+   "H1130",
+   "parsing"
+  ],
+  [
+   "1-kings 4:9#4",
+   216218,
+   "H1053",
+   "parsing"
+  ],
+  [
+   "1-kings 4:9#6",
+   216220,
+   "H358",
+   "parsing"
+  ],
+  [
+   "1-kings 4:12#16",
+   216288,
+   "H65",
+   "parsing"
+  ],
+  [
+   "1-samuel 14:49#5",
+   182369,
+   "H4444",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#7",
+   188245,
+   "H4428",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#8",
+   188246,
+   "H776",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#9",
+   188247,
+   "H3808",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#12",
+   188250,
+   "H4246",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#13",
+   188251,
+   "H559",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:11#14",
+   188253,
+   "H5221",
+   "parsing"
+  ],
+  [
+   "1-samuel 21:14#2",
+   188315,
+   "H413",
+   "parsing"
+  ],
+  [
+   "1-samuel 23:28#13",
+   189711,
+   "H5555",
+   "parsing"
+  ],
+  [
+   "1-samuel 23:29#5",
+   189728,
+   "H5872",
+   "parsing"
+  ],
+  [
+   "1-samuel 24:1#12",
+   189752,
+   "H5872",
+   "parsing"
+  ],
+  [
+   "1-samuel 4:1#12",
+   175482,
+   "H72",
+   "parsing"
+  ],
+  [
+   "1-samuel 4:21#2",
+   176019,
+   "H350",
+   "parsing"
+  ],
+  [
+   "1-samuel 6:13#0",
+   176741,
+   "H1053",
+   "parsing"
+  ],
+  [
+   "1-samuel 6:21#4",
+   176981,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-samuel 7:1#2",
+   177004,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "1-samuel 7:12#12",
+   177319,
+   "H72",
+   "parsing"
+  ],
+  [
+   "2-chronicles 16:4#21",
+   281902,
+   "H66",
+   "parsing"
+  ],
+  [
+   "2-chronicles 17:8#10",
+   282355,
+   "H2899",
+   "parsing"
+  ],
+  [
+   "2-chronicles 20:2#15",
+   283846,
+   "H5872",
+   "parsing"
+  ],
+  [
+   "2-chronicles 25:24#10",
+   287617,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "2-chronicles 28:20#2",
+   289068,
+   "H8407",
+   "parsing"
+  ],
+  [
+   "2-chronicles 8:3#2",
+   277742,
+   "H2578",
+   "parsing"
+  ],
+  [
+   "2-kings 16:7#4",
+   245726,
+   "H8407",
+   "parsing"
+  ],
+  [
+   "2-kings 16:10#4",
+   245810,
+   "H8407",
+   "parsing"
+  ],
+  [
+   "2-kings 17:30#4",
+   246920,
+   "H5524",
+   "parsing"
+  ],
+  [
+   "2-kings 21:1#13",
+   249789,
+   "H2657",
+   "parsing"
+  ],
+  [
+   "2-kings 23:11#13",
+   251348,
+   "H5419",
+   "parsing"
+  ],
+  [
+   "2-kings 25:27#15",
+   253379,
+   "H192",
+   "parsing"
+  ],
+  [
+   "2-kings 8:7#3",
+   239450,
+   "H1130",
+   "parsing"
+  ],
+  [
+   "2-samuel 2:8#9",
+   195546,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 2:10#3",
+   195586,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 2:12#5",
+   195642,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 2:15#6",
+   195717,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 2:16#12",
+   195749,
+   "H2521",
+   "parsing"
+  ],
+  [
+   "2-samuel 20:14#5",
+   209313,
+   "H1038",
+   "parsing"
+  ],
+  [
+   "2-samuel 21:16#0",
+   210075,
+   "H3430",
+   "parsing"
+  ],
+  [
+   "2-samuel 21:19#9",
+   210174,
+   "H3296",
+   "parsing"
+  ],
+  [
+   "2-samuel 23:31#0",
+   211849,
+   "H45",
+   "parsing"
+  ],
+  [
+   "2-samuel 24:6#4",
+   212141,
+   "H8483",
+   "parsing"
+  ],
+  [
+   "2-samuel 24:6#7",
+   212144,
+   "H1835",
+   "parsing"
+  ],
+  [
+   "2-samuel 3:8#5",
+   196340,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 3:14#4",
+   196525,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 3:15#1",
+   196550,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 3:27#16",
+   196899,
+   "H6214",
+   "parsing"
+  ],
+  [
+   "2-samuel 4:5#11",
+   197347,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 4:8#3",
+   197424,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 4:8#13",
+   197434,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 4:12#16",
+   197569,
+   "H378",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:8#11",
+   198374,
+   "H6560",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:10#14",
+   198425,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:11#4",
+   198442,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:11#12",
+   198450,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:12#8",
+   198473,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "2-samuel 6:12#24",
+   198489,
+   "H5654",
+   "parsing"
+  ],
+  [
+   "amos 5:5#7",
+   519663,
+   "H884",
+   "parsing"
+  ],
+  [
+   "amos 5:5#15",
+   519670,
+   "H1008",
+   "parsing"
+  ],
+  [
+   "amos 7:13#0",
+   520773,
+   "H1008",
+   "parsing"
+  ],
+  [
+   "daniel 1:7#13",
+   502775,
+   "H5664",
+   "parsing"
+  ],
+  [
+   "daniel 11:26#1",
+   511335,
+   "H6598",
+   "parsing"
+  ],
+  [
+   "deuteronomy 1:1#20",
+   114641,
+   "H1774",
+   "parsing"
+  ],
+  [
+   "deuteronomy 1:2#8",
+   114658,
+   "H6947",
+   "parsing"
+  ],
+  [
+   "deuteronomy 1:19#21",
+   115079,
+   "H6947",
+   "parsing"
+  ],
+  [
+   "deuteronomy 2:8#10",
+   115913,
+   "H6100",
+   "parsing"
+  ],
+  [
+   "deuteronomy 23:4#19",
+   130081,
+   "H763",
+   "parsing"
+  ],
+  [
+   "deuteronomy 9:22#2",
+   121824,
+   "H6914",
+   "parsing"
+  ],
+  [
+   "exodus 14:2#7",
+   44795,
+   "H6367",
+   "parsing"
+  ],
+  [
+   "exodus 14:9#15",
+   44975,
+   "H6367",
+   "parsing"
+  ],
+  [
+   "ezekiel 3:15#3",
+   472408,
+   "H8512",
+   "parsing"
+  ],
+  [
+   "ezekiel 30:17#2",
+   489552,
+   "H6364",
+   "parsing"
+  ],
+  [
+   "ezekiel 39:11#26",
+   495585,
+   "H1996",
+   "parsing"
+  ],
+  [
+   "ezekiel 39:15#15",
+   495681,
+   "H1996",
+   "parsing"
+  ],
+  [
+   "ezekiel 47:10#7",
+   501375,
+   "H5882",
+   "parsing"
+  ],
+  [
+   "ezekiel 47:16#10",
+   501536,
+   "H2694",
+   "parsing"
+  ],
+  [
+   "ezekiel 47:17#4",
+   501556,
+   "H2703",
+   "parsing"
+  ],
+  [
+   "ezekiel 48:1#11",
+   501742,
+   "H2704",
+   "parsing"
+  ],
+  [
+   "ezra 10:30#1",
+   301491,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "ezra 2:6#1",
+   295565,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "ezra 2:25#1",
+   295862,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "ezra 2:57#5",
+   296399,
+   "H6380",
+   "parsing"
+  ],
+  [
+   "ezra 2:59#4",
+   296436,
+   "H8521",
+   "parsing"
+  ],
+  [
+   "ezra 4:2#18",
+   297124,
+   "H634",
+   "parsing"
+  ],
+  [
+   "ezra 8:4#1",
+   299614,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "genesis 14:6#5",
+   7801,
+   "H364",
+   "parsing"
+  ],
+  [
+   "genesis 14:7#3",
+   7819,
+   "H5880",
+   "parsing"
+  ],
+  [
+   "genesis 14:18#0",
+   8097,
+   "H4442",
+   "parsing"
+  ],
+  [
+   "genesis 24:10#14",
+   14007,
+   "H763",
+   "parsing"
+  ],
+  [
+   "genesis 28:2#2",
+   18034,
+   "H6307",
+   "parsing"
+  ],
+  [
+   "genesis 28:5#5",
+   18108,
+   "H6307",
+   "parsing"
+  ],
+  [
+   "genesis 28:6#9",
+   18139,
+   "H6307",
+   "parsing"
+  ],
+  [
+   "genesis 28:7#7",
+   18172,
+   "H6307",
+   "parsing"
+  ],
+  [
+   "genesis 35:27#6",
+   24260,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "genesis 4:22#5",
+   2391,
+   "H8423",
+   "parsing"
+  ],
+  [
+   "genesis 4:22#13",
+   2399,
+   "H8423",
+   "parsing"
+  ],
+  [
+   "genesis 41:45#4",
+   28939,
+   "H6847",
+   "parsing"
+  ],
+  [
+   "genesis 41:45#11",
+   28946,
+   "H6319",
+   "parsing"
+  ],
+  [
+   "genesis 41:50#13",
+   29074,
+   "H6319",
+   "parsing"
+  ],
+  [
+   "genesis 46:20#9",
+   32884,
+   "H6319",
+   "parsing"
+  ],
+  [
+   "genesis 50:11#17",
+   35571,
+   "H67",
+   "parsing"
+  ],
+  [
+   "isaiah 15:8#9",
+   409724,
+   "H879",
+   "parsing"
+  ],
+  [
+   "isaiah 16:7#7",
+   409905,
+   "H7025",
+   "parsing"
+  ],
+  [
+   "isaiah 37:38#16",
+   419555,
+   "H634",
+   "parsing"
+  ],
+  [
+   "isaiah 61:1#18",
+   430118,
+   "H6495",
+   "parsing"
+  ],
+  [
+   "isaiah 62:4#13",
+   430457,
+   "H2657",
+   "parsing"
+  ],
+  [
+   "isaiah 7:3#9",
+   405609,
+   "H7610",
+   "parsing"
+  ],
+  [
+   "isaiah 7:14#13",
+   405861,
+   "H6005",
+   "parsing"
+  ],
+  [
+   "isaiah 8:1#12",
+   406147,
+   "H4122",
+   "parsing"
+  ],
+  [
+   "isaiah 8:1#13",
+   406148,
+   "H4122",
+   "parsing"
+  ],
+  [
+   "isaiah 8:3#12",
+   406193,
+   "H4122",
+   "parsing"
+  ],
+  [
+   "isaiah 8:3#13",
+   406194,
+   "H4122",
+   "parsing"
+  ],
+  [
+   "isaiah 8:8#13",
+   406321,
+   "H6005",
+   "parsing"
+  ],
+  [
+   "jeremiah 38:7#1",
+   457349,
+   "H5663",
+   "parsing"
+  ],
+  [
+   "jeremiah 38:8#1",
+   457378,
+   "H5663",
+   "parsing"
+  ],
+  [
+   "jeremiah 38:10#3",
+   457435,
+   "H5663",
+   "parsing"
+  ],
+  [
+   "jeremiah 38:11#1",
+   457462,
+   "H5663",
+   "parsing"
+  ],
+  [
+   "jeremiah 38:12#1",
+   457496,
+   "H5663",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#8",
+   458041,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#9",
+   458042,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#11",
+   458044,
+   "H5562",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#13",
+   458046,
+   "H8310",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#17",
+   458050,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:3#18",
+   458051,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:9#15",
+   458203,
+   "H5018",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:13#7",
+   458316,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 39:13#8",
+   458317,
+   "H5371",
+   "parsing"
+  ],
+  [
+   "jeremiah 48:31#10",
+   463109,
+   "H7025",
+   "parsing"
+  ],
+  [
+   "jeremiah 48:36#9",
+   463233,
+   "H7025",
+   "parsing"
+  ],
+  [
+   "job 42:14#9",
+   334773,
+   "H7163",
+   "parsing"
+  ],
+  [
+   "joshua 10:1#2",
+   144328,
+   "H139",
+   "parsing"
+  ],
+  [
+   "joshua 10:3#1",
+   144392,
+   "H139",
+   "parsing"
+  ],
+  [
+   "joshua 12:20#1",
+   146565,
+   "H8112",
+   "parsing"
+  ],
+  [
+   "joshua 13:17#6",
+   147044,
+   "H1120",
+   "parsing"
+  ],
+  [
+   "joshua 13:17#8",
+   147046,
+   "H1010",
+   "parsing"
+  ],
+  [
+   "joshua 13:19#2",
+   147074,
+   "H6890",
+   "parsing"
+  ],
+  [
+   "joshua 13:20#0",
+   147088,
+   "H1047",
+   "parsing"
+  ],
+  [
+   "joshua 13:20#4",
+   147092,
+   "H1020",
+   "parsing"
+  ],
+  [
+   "joshua 13:27#3",
+   147256,
+   "H1039",
+   "parsing"
+  ],
+  [
+   "joshua 14:15#3",
+   147828,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "joshua 15:7#20",
+   148011,
+   "H5885",
+   "parsing"
+  ],
+  [
+   "joshua 15:7#25",
+   148016,
+   "H5883",
+   "parsing"
+  ],
+  [
+   "joshua 15:9#17",
+   148082,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "joshua 15:13#13",
+   148186,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "joshua 15:15#8",
+   148235,
+   "H7158",
+   "parsing"
+  ],
+  [
+   "joshua 15:16#5",
+   148252,
+   "H7158",
+   "parsing"
+  ],
+  [
+   "joshua 15:25#0",
+   148426,
+   "H2675",
+   "parsing"
+  ],
+  [
+   "joshua 15:27#0",
+   148455,
+   "H2693",
+   "parsing"
+  ],
+  [
+   "joshua 15:27#3",
+   148458,
+   "H1046",
+   "parsing"
+  ],
+  [
+   "joshua 15:28#0",
+   148470,
+   "H2705",
+   "parsing"
+  ],
+  [
+   "joshua 15:28#2",
+   148472,
+   "H884",
+   "parsing"
+  ],
+  [
+   "joshua 15:34#1",
+   148558,
+   "H5873",
+   "parsing"
+  ],
+  [
+   "joshua 15:37#2",
+   148606,
+   "H4028",
+   "parsing"
+  ],
+  [
+   "joshua 15:49#1",
+   148786,
+   "H7158",
+   "parsing"
+  ],
+  [
+   "joshua 15:53#1",
+   148844,
+   "H1054",
+   "parsing"
+  ],
+  [
+   "joshua 15:54#1",
+   148858,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "joshua 15:59#1",
+   148934,
+   "H1042",
+   "parsing"
+  ],
+  [
+   "joshua 15:60#0",
+   148950,
+   "H7154",
+   "parsing"
+  ],
+  [
+   "joshua 15:60#3",
+   148953,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "joshua 15:62#1",
+   148985,
+   "H5898",
+   "parsing"
+  ],
+  [
+   "joshua 15:62#3",
+   148987,
+   "H5872",
+   "parsing"
+  ],
+  [
+   "joshua 16:6#8",
+   149147,
+   "H8387",
+   "parsing"
+  ],
+  [
+   "joshua 17:7#15",
+   149451,
+   "H5887",
+   "parsing"
+  ],
+  [
+   "joshua 17:11#14",
+   149550,
+   "H5874",
+   "parsing"
+  ],
+  [
+   "joshua 18:13#13",
+   150109,
+   "H5853",
+   "parsing"
+  ],
+  [
+   "joshua 18:14#17",
+   150145,
+   "H7154",
+   "parsing"
+  ],
+  [
+   "joshua 18:14#20",
+   150148,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "joshua 18:15#3",
+   150170,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "joshua 18:16#23",
+   150212,
+   "H5883",
+   "parsing"
+  ],
+  [
+   "joshua 18:17#3",
+   150227,
+   "H5885",
+   "parsing"
+  ],
+  [
+   "joshua 18:21#7",
+   150330,
+   "H1031",
+   "parsing"
+  ],
+  [
+   "joshua 18:22#0",
+   150344,
+   "H1026",
+   "parsing"
+  ],
+  [
+   "joshua 18:22#3",
+   150347,
+   "H1008",
+   "parsing"
+  ],
+  [
+   "joshua 18:24#0",
+   150372,
+   "H3726",
+   "parsing"
+  ],
+  [
+   "joshua 19:3#0",
+   150496,
+   "H2705",
+   "parsing"
+  ],
+  [
+   "joshua 19:5#1",
+   150524,
+   "H1024",
+   "parsing"
+  ],
+  [
+   "joshua 19:5#3",
+   150526,
+   "H2701",
+   "parsing"
+  ],
+  [
+   "joshua 19:6#0",
+   150538,
+   "H1034",
+   "parsing"
+  ],
+  [
+   "joshua 19:13#4",
+   150699,
+   "H1662",
+   "parsing"
+  ],
+  [
+   "joshua 19:13#6",
+   150701,
+   "H6278",
+   "parsing"
+  ],
+  [
+   "joshua 19:14#8",
+   150725,
+   "H3317",
+   "parsing"
+  ],
+  [
+   "joshua 19:15#4",
+   150741,
+   "H1035",
+   "parsing"
+  ],
+  [
+   "joshua 19:21#1",
+   150834,
+   "H5873",
+   "parsing"
+  ],
+  [
+   "joshua 19:21#3",
+   150836,
+   "H5876",
+   "parsing"
+  ],
+  [
+   "joshua 19:21#5",
+   150838,
+   "H1048",
+   "parsing"
+  ],
+  [
+   "joshua 19:22#4",
+   150854,
+   "H1053",
+   "parsing"
+  ],
+  [
+   "joshua 19:26#6",
+   150930,
+   "H7884",
+   "parsing"
+  ],
+  [
+   "joshua 19:27#8",
+   150951,
+   "H3317",
+   "parsing"
+  ],
+  [
+   "joshua 19:34#3",
+   151093,
+   "H243",
+   "parsing"
+  ],
+  [
+   "joshua 19:37#2",
+   151150,
+   "H5877",
+   "parsing"
+  ],
+  [
+   "joshua 19:38#1",
+   151163,
+   "H4027",
+   "parsing"
+  ],
+  [
+   "joshua 19:38#4",
+   151166,
+   "H1043",
+   "parsing"
+  ],
+  [
+   "joshua 19:38#6",
+   151168,
+   "H1053",
+   "parsing"
+  ],
+  [
+   "joshua 19:41#5",
+   151224,
+   "H5905",
+   "parsing"
+  ],
+  [
+   "joshua 19:45#1",
+   151276,
+   "H1139",
+   "parsing"
+  ],
+  [
+   "joshua 19:45#3",
+   151278,
+   "H1667",
+   "parsing"
+  ],
+  [
+   "joshua 19:46#0",
+   151290,
+   "H4313",
+   "parsing"
+  ],
+  [
+   "joshua 19:50#10",
+   151399,
+   "H8556",
+   "parsing"
+  ],
+  [
+   "joshua 20:7#11",
+   151630,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "joshua 21:11#3",
+   151965,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "joshua 21:24#5",
+   152250,
+   "H1667",
+   "parsing"
+  ],
+  [
+   "joshua 21:25#8",
+   152274,
+   "H1667",
+   "parsing"
+  ],
+  [
+   "joshua 21:29#5",
+   152365,
+   "H5873",
+   "parsing"
+  ],
+  [
+   "joshua 21:32#12",
+   152433,
+   "H2576",
+   "parsing"
+  ],
+  [
+   "joshua 8:17#4",
+   143103,
+   "H1008",
+   "parsing"
+  ],
+  [
+   "joshua 9:17#12",
+   144050,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "judges 1:5#2",
+   155235,
+   "H137",
+   "parsing"
+  ],
+  [
+   "judges 1:7#1",
+   155278,
+   "H137",
+   "parsing"
+  ],
+  [
+   "judges 1:10#9",
+   155361,
+   "H7153",
+   "parsing"
+  ],
+  [
+   "judges 1:11#8",
+   155388,
+   "H7158",
+   "parsing"
+  ],
+  [
+   "judges 1:12#5",
+   155405,
+   "H7158",
+   "parsing"
+  ],
+  [
+   "judges 1:33#19",
+   155950,
+   "H1043",
+   "parsing"
+  ],
+  [
+   "judges 15:17#9",
+   166384,
+   "H7437",
+   "parsing"
+  ],
+  [
+   "judges 15:19#17",
+   166443,
+   "H5875",
+   "parsing"
+  ],
+  [
+   "judges 18:12#17",
+   167988,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "judges 3:8#9",
+   156798,
+   "H763",
+   "parsing"
+  ],
+  [
+   "judges 6:11#10",
+   159002,
+   "H33",
+   "parsing"
+  ],
+  [
+   "judges 6:24#14",
+   159358,
+   "H33",
+   "parsing"
+  ],
+  [
+   "judges 7:1#10",
+   159834,
+   "H5878",
+   "parsing"
+  ],
+  [
+   "judges 7:22#20",
+   160462,
+   "H65",
+   "parsing"
+  ],
+  [
+   "judges 8:32#11",
+   161372,
+   "H33",
+   "parsing"
+  ],
+  [
+   "nehemiah 10:14#3",
+   308095,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "nehemiah 11:26#2",
+   309204,
+   "H1046",
+   "parsing"
+  ],
+  [
+   "nehemiah 11:27#0",
+   309216,
+   "H2705",
+   "parsing"
+  ],
+  [
+   "nehemiah 11:27#2",
+   309218,
+   "H884",
+   "parsing"
+  ],
+  [
+   "nehemiah 11:29#0",
+   309244,
+   "H5884",
+   "parsing"
+  ],
+  [
+   "nehemiah 11:31#5",
+   309286,
+   "H1008",
+   "parsing"
+  ],
+  [
+   "nehemiah 3:11#8",
+   302853,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "nehemiah 7:11#1",
+   305203,
+   "H6355",
+   "parsing"
+  ],
+  [
+   "nehemiah 7:29#1",
+   305490,
+   "H7157",
+   "parsing"
+  ],
+  [
+   "nehemiah 7:59#5",
+   305995,
+   "H6380",
+   "parsing"
+  ],
+  [
+   "nehemiah 7:61#4",
+   306032,
+   "H8521",
+   "parsing"
+  ],
+  [
+   "numbers 10:19#7",
+   94343,
+   "H6701",
+   "parsing"
+  ],
+  [
+   "numbers 11:34#5",
+   95579,
+   "H6914",
+   "parsing"
+  ],
+  [
+   "numbers 2:12#9",
+   86681,
+   "H6701",
+   "parsing"
+  ],
+  [
+   "numbers 22:39#5",
+   104163,
+   "H7155",
+   "parsing"
+  ],
+  [
+   "numbers 23:13#4",
+   104501,
+   "H4994",
+   "transliteration"
+  ],
+  [
+   "numbers 32:35#1",
+   111677,
+   "H5855",
+   "parsing"
+  ],
+  [
+   "numbers 33:7#4",
+   111972,
+   "H6367",
+   "parsing"
+  ],
+  [
+   "numbers 33:49#6",
+   112673,
+   "H63",
+   "parsing"
+  ],
+  [
+   "numbers 34:4#14",
+   112951,
+   "H2692",
+   "parsing"
+  ],
+  [
+   "numbers 34:9#5",
+   113051,
+   "H2704",
+   "parsing"
+  ],
+  [
+   "numbers 7:54#7",
+   91959,
+   "H6301",
+   "parsing"
+  ],
+  [
+   "proverbs 17:27#5",
+   387694,
+   "H7307",
+   "transliteration"
+  ],
+  [
+   "proverbs 18:17#4",
+   388007,
+   "H7453",
+   "transliteration"
+  ],
+  [
+   "psalms 60:1#9",
+   351030,
+   "H763",
+   "parsing"
+  ],
+  [
+   "psalms 60:1#12",
+   351033,
+   "H760",
+   "parsing"
+  ],
+  [
+   "song-of-solomon 1:14#5",
+   400575,
+   "H5872",
+   "parsing"
+  ],
+  [
+   "zechariah 12:11#6",
+   534628,
+   "H1910",
+   "parsing"
+  ],
+  [
+   "zechariah 7:2#3",
+   532353,
+   "H8272",
+   "parsing"
+  ],
+  [
+   "zechariah 7:2#5",
+   532355,
+   "H7278",
+   "parsing"
+  ]
+ ],
+ "greek": [
+  [
+   "2-corinthians 12:4#5",
+   696892,
+   "G2532",
+   "unresolved"
+  ],
+  [
+   "acts 4:25#1",
+   643074,
+   "G3588",
+   "unresolved"
+  ],
+  [
+   "luke 11:14#4",
+   598580,
+   "G2532",
+   "unresolved"
+  ],
+  [
+   "luke 17:31#9",
+   605916,
+   "G2532",
+   "unresolved"
+  ],
+  [
+   "mark 2:25#0",
+   567895,
+   "G2532",
+   "unresolved"
+  ],
+  [
+   "romans 3:25#24",
+   670278,
+   "G3588",
+   "unresolved"
+  ]
+ ],
+ "bareCount": 6038,
+ "bareSHA": "45687ed69c7d0ad9d72630b4edb9f20c4acb1d554252e430f5d55ab846a5d64c",
+ "dropped": {
+  "nonpositive vote": 3314
+ },
+ "otherReferenceFlags": {
+  "cross chapter or book (first only)": 648,
+  "missing origin": 1
+ }
+}

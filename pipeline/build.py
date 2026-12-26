@@ -108,14 +108,20 @@ def footnote(cell):
 
 
 def plain(tokens):
-    """The verse as the BSB prints it: phrases in English order, supplied-word brackets dropped."""
-    s = ''
+    """The verse as the BSB prints it: phrases in English order, supplied-word brackets dropped. And where in it each
+    word's English begins, so that a concordance marks that word and not another spelt like it."""
+    s, at = '', {}
     for t in tokens:
         piece = tidy(t['pre'] + t['e'] + t['post'])
         if not piece:
             continue
-        s += piece if (not s or s[-1] in '—“‘(' or piece[0] in '—,.;:!?”’)') else ' ' + piece
-    return re.sub(r'\s+', ' ', s).strip()
+        if s and s[-1] not in '—“‘(' and piece[0] not in '—,.;:!?”’)': s += ' '
+        e = tidy(t['e'])
+        if e: at[id(t)] = len(s) + piece.find(e, max(0, len(tidy(t['pre'])) - 1))
+        s += piece
+    text = re.sub(r'\s+', ' ', s).strip()
+    if text != s: at = {}  # not seen in this edition; a shifted place would be worse than none
+    return text, at
 
 
 def main():
@@ -165,14 +171,14 @@ def main():
                 first = True
                 for n, t in enumerate(toks):
                     e = t['e']
-                    # '-' = not translated; '. . .' and 'vvv' = carried by a neighbouring phrase
-                    state = 0
+                    # '-' = not translated; '. . .' and 'vvv' = carried by a neighbouring phrase; an empty cell = the source does not say
+                    state = 3 if t['g'] and not re.sub(r'[\[\]{}\s]', '', e) else 0
                     if e == '-':
                         e, state = '', 1
                     elif re.fullmatch(r'\. \. \.|vvv', e):
                         e, state = '', 2
                     e = e.replace('{}', '').strip()
-                    t['e'] = re.sub(r'\s+', ' ', re.sub(r'[\[\]{}]', '', e)).strip()
+                    t['e'] = tidy(re.sub(r'\s+', ' ', re.sub(r'[\[\]{}]', '', e)).strip())
                     supplied = re.sub(r'\s+', ' ', e) if '[' in e else ''
                     for h in t['h']:
                         blocks.append(h); cur = None
@@ -201,8 +207,9 @@ def main():
                         if t['g']:
                             lang[t['lang']] += 1
                             if t['s']:
-                                uses[t['s']].append((b['i'], c, v, t['g'], t['e'].lower() if state == 0 else '', order[id(t)]))
-                text[b['slug']].setdefault(c, {})[v] = plain(shown)
+                                uses[t['s']].append((b['i'], c, v, t['g'], t['e'].lower() if state == 0 else '', order[id(t)], t))
+                text[b['slug']].setdefault(c, {})[v], begins = plain(shown)
+                for t in shown: t['at'] = begins.get(id(t), -1)
             blocks = [k for k in blocks if 'r' not in k or any(run['t'] or run.get('n') for run in k['r'])]
             dump(OUT / 'bible' / b['slug'] / f'{c}.json', {'b': b['slug'], 'c': c, 'n': max(verses), 'lang': [k for k, _ in lang.most_common()], 'blocks': blocks, 'notes': notes, 'p': parses})
         dump(OUT / 'text' / f"{b['slug']}.json", text[b['slug']])
@@ -246,11 +253,11 @@ def main():
         ri = {w: n for n, w in enumerate(top)}
         occ.sort(key=lambda o: (o[0], o[1], o[2], o[5]))
         flat = []
-        for bi, c, v, g, e, o in occ:
+        for bi, c, v, g, e, o, t in occ:
             g = re.sub(r'[׃׀.,;·:]+$', '', re.sub(r'(?<=[׃\s])\s*[פס]$', '', g).strip())
             if g not in fi:
                 fi[g] = len(forms); forms.append(g)
-            flat.append([bi, c, v, o, fi[g], ri.get(e, -1)])
+            flat.append([bi, c, v, o, fi[g], ri.get(e, -1), t['at'] if e else -1])
         entry.update(s=s, n=len(occ), f=forms, r=[[w, rend[w]] for w in top], u=flat)
         shards[f'{s[0]}{num // 10}'][s] = entry
     for k, d in shards.items():

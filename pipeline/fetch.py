@@ -5,11 +5,25 @@ A file its publisher keeps replacing is read from the copy in this repository ("
 
   python3 pipeline/fetch.py          fetch what is missing, check everything
 """
-import concurrent.futures as cf, hashlib, io, json, sys, urllib.request, zipfile
+import concurrent.futures as cf, hashlib, io, json, re, sys, time, urllib.error, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / 'data/raw'
+
+
+def download(url, tries=4):
+    """A busy host is asked again, a little later each time. GitHub's files have a mirror that keeps the same commit, asked
+    in turn: whichever answers, the checksum below decides whether it is the file."""
+    m = re.match(r'https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([0-9a-f]{40})/(.+)', url)
+    from_ = [url] + ([f'https://cdn.jsdelivr.net/gh/{m[1]}@{m[2]}/{m[3]}'] if m else [])
+    for n in range(tries * len(from_)):
+        try:
+            req = urllib.request.Request(from_[n % len(from_)], headers={'User-Agent': 'Mozilla/5.0'})
+            return urllib.request.urlopen(req, timeout=120).read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if n == tries * len(from_) - 1: raise
+            time.sleep(1.5 ** n)
 
 
 def fetch(job):
@@ -18,8 +32,7 @@ def fetch(job):
         if kept:
             data = (ROOT / kept).read_bytes()
         else:
-            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            data = urllib.request.urlopen(req, timeout=120).read()
+            data = download(url)
         if url.endswith('.zip'):
             z = zipfile.ZipFile(io.BytesIO(data)); data = z.read(z.namelist()[0])
         path.parent.mkdir(parents=True, exist_ok=True)

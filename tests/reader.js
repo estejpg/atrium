@@ -9,7 +9,8 @@
 
 	$$('.w').find((x) => x.textContent === 'Word').click(); await until(() => $('.uses button'));
 	ok('word study opens', $('.lemma')?.textContent === 'Λόγος', $('.lemma')?.textContent);
-	ok('word study facts', ['Parsing', 'Lexical form', 'Part of speech', 'Gloss', 'Strong’s'].every((f) => $('.facts').textContent.includes(f)) && $('.facts').textContent.includes('G3056'), $('.facts')?.textContent);
+	await until(() => $$('.facts').length === 2 && !$('.facts').textContent.includes('…'));
+	ok('word study facts', ['Parsing', 'Editions', 'Checks'].every((f) => $('.facts').textContent.includes(f)) && ['Meaning', 'Class', 'Strong’s', 'G3056'].every((f) => $$('.facts')[1].textContent.includes(f)), $$('.facts').map((x) => x.textContent));
 	$$('.chips button').at(-1).click(); await wait(200);
 	$$('.uses button').find((b) => /^John 4:41/.test(b.textContent)).click();
 	ok('concordance entry opens its passage', await at('/john/4'), location.pathname); await wait(700);
@@ -67,5 +68,16 @@
 	ok('a typed reference opens', (await at('/1-corinthians/13')) && (await until(() => location.hash === '#4-7')), location.href); await wait(500);
 	ok('the tree follows', $('.tree .here')?.textContent.trim() === '1 Corinthians', $('.tree .here')?.textContent);
 	ok('the place is kept', JSON.parse(localStorage['atrium.place'] ?? '{}')?.slug === '1-corinthians' || JSON.stringify(localStorage).includes('1-corinthians'));
+	const go = async (q) => { if (!$('dialog.palette').open) { key('/'); await until(() => $('dialog.palette').open); } const b = $('dialog.palette input'); b.value = q; b.dispatchEvent(new Event('input', { bubbles: true })); await wait(100); };
+	await go('catechism');
+	ok('go-to keeps official destinations on hold', !$('.palette [rel~=external]') && !!$('.palette [href="/read/catechism-of-the-catholic-church"]'));
+	ok('no active Vatican link in the library', !$('.tree a[href*="vatican.va"]'));
+	await go(''); const lately = $$('[aria-label="Recently read"] a').map((a) => a.textContent).join();
+	ok('go-to lists the chapters read lately, once each, without this one', lately === 'John 1,John 2,John 3,John 4', lately);
+	await go(''); $$('[aria-label="Recently read"] a')[1].click(); ok('a chapter read lately opens', (await at('/john/2')) && !$('dialog.palette').open, location.pathname);
+	const errors = [], leaf = $('.leaf'); addEventListener('error', (e) => errors.push(e.message));
+	$$('.tree a').find((a) => a.textContent.trim() === 'Home').click(); await until(() => location.pathname === '/' && !leaf.isConnected);
+	leaf.dispatchEvent(new Event('scrollend')); await wait(60);
+	ok('leaving while a page is still turning is not an error', !leaf.isConnected && !errors.length, errors);
 	return res;
 })();

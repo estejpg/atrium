@@ -40,7 +40,7 @@
 	const n = +ez.querySelector('.n').textContent;
 	ez.click(); await wait(400);
 	ok('a book in “where it occurs” filters to it', count() === n && params().s === 'ezekiel' && $$('.hits li').every((li) => li.querySelector('.at').textContent.startsWith('Ezekiel')), [count(), n, params()]);
-	ok('and says how many in all', /in all of Scripture/.test($('.status').textContent));
+	ok('and says how many in all', /in Ezekiel · [\d,]+ in all of Scripture/.test($('.status').textContent), $('.status').textContent);
 
 	// a result opens its passage, and Back returns to the search
 	const first = $('.hits a'), where = first.querySelector('.at').textContent;
@@ -60,6 +60,31 @@
 	ok('and a result opens its word study', (await until(() => location.pathname.startsWith('/bible/'))) && (await until(() => $('.lemma')?.textContent === 'ἀγάπη')), $('.lemma')?.textContent);
 	history.back(); await until(() => location.pathname === '/search'); await answered('G26');
 
+	// the lexicon is searched beside the text: as many entries as tests/search.py finds in the word files
+	const pick = (l) => $$('.filters [role=radio]').find((b) => b.textContent.trim() === { en: 'English', grc: 'Greek', hbo: 'Hebrew and Aramaic' }[l]).click();
+	const entriesFound = () => +($('.lex-found h2 .quiet')?.textContent.replace(/\D/g, '') ?? 0);
+	for (const [name, w] of Object.entries(LEXICON)) {
+		pick(w.in); await answered($('#q').value, w.in); await type(w.q);
+		ok(`the lexicon, ${name}: ${w.q}`, entriesFound() === w.n, [entriesFound(), w.n]);
+	}
+	pick('en'); await answered($('#q').value, 'en'); await type('logos');
+	ok('a word no English verse has can still be in the lexicon', count() === 0 && /^λόγος logos word G3056 · 331 uses$/.test($('.lex-found a').textContent.trim().replace(/\s+/g, ' ')), $('.lex-found a')?.textContent);
+	await type('love');
+	const top = () => $$('.lex-found a').slice(0, 4).map((a) => a.textContent.trim().replace(/\s+/g, ' '));
+	ok('entries that mean just what was typed come first', top().length === 4 && top().every((t) => / (to )?love[ :]/.test(t)), top());
+	$('.lex-found button').click(); await wait(60);
+	ok('and the rest can be shown', $$('.lex-found li').length === entriesFound() && !$('.lex-found button'), $$('.lex-found li').length);
+	$('.lex-found a[href$="=G26"]').click(); await answered('G26');
+	ok('an entry opens as a Strong’s search', params().q === 'G26' && $$('.hits li').length > 0 && !$('.lex-found'), params());
+	const def = $('.find .def'); def?.querySelector('summary').click(); await wait(60);
+	ok('with its definition', def?.open && /STEP Bible lexicon/.test(def.textContent) && def.querySelectorAll('p a.ref').length > 0, def?.textContent.slice(0, 80));
+	await type('H7225');
+	ok('a Hebrew definition is Strong’s own', /Strong, 1890/.test($('.find .def summary')?.textContent ?? ''), $('.find .def summary')?.textContent);
+	await type('G3250');
+	ok('a number Strong’s never used is said to be so', /G3250: no such number in the lexicon/.test($('.lemma-line')?.textContent ?? '') && !$('.find .def'), $('.status')?.textContent);
+	await type('G26 G26');
+	ok('the same number twice is one search', count() === Object.values(EXPECT).find((w) => w.q === 'G26').n && $$('.lemma-line').length === 1, [count(), $$('.lemma-line').length]);
+
 	// your notes are searched too
 	const mark = { id: 'search-test', kind: 'note', slug: 'ruth', c: 1, vs: [16], note: 'Where you go I will go: a covenant of loyalty.', made: Date.now(), edited: Date.now() };
 	localStorage.setItem('atrium.marks', JSON.stringify({ format: 'atrium-marks', version: 1, marks: [mark] }));
@@ -73,7 +98,7 @@
 	document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
 	await until(() => $('.palette[open]'));
 	const box = $('.palette input'); box.value = 'covenant'; box.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
-	const offer = $$('.palette .line').find((l) => /Search the text for “covenant”/.test(l.textContent));
+	const offer = $$('.palette .line').find((l) => /Search Scripture for “covenant”/.test(l.textContent) && l.getAttribute("href") === "/search?q=covenant");
 	ok('the go-to box offers a search', !!offer);
 	box.form.requestSubmit();
 	ok('and Enter searches', (await until(() => location.pathname === '/search' && params().q === 'covenant')) && (await until(() => count() > 0)), location.href);

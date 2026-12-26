@@ -11,13 +11,17 @@ export type Hue = (typeof HUES)[number][0];
 export const hueName = (h?: Hue) => HUES.find((x) => x[0] === h)?.[1] ?? '';
 export type Mark = { id: string; kind: Kind; slug: string; c: number; vs: number[]; hue?: Hue; note?: string; made: number; edited: number };
 
+/** The same on a passage of a work in the library: `at` is the passage's id on its page, `name` what it is called there. */
+export type LibMark = { id: string; kind: Kind; work: string; page: string; at: string; name: string; hue?: Hue; note?: string; made: number; edited: number };
+
 const KEY = 'atrium.marks';
 const NOTE_MAX = 20000;
-export const marks = $state({ list: [] as Mark[], ready: false, saved: true });
+export const marks = $state({ list: [] as Mark[], lib: [] as LibMark[], ready: false, saved: true });
 
 /** A mark as it should be, or null: from storage, another tab or a file, nothing is taken on trust. */
+const valid = (m:any) => typeof m.id === 'string' && m.id.trim() && m.id.length <= 64 && Number.isSafeInteger(m.made) && Number.isSafeInteger(m.edited);
 function clean(m: any): Mark | null {
-	if (!m || typeof m !== 'object') return null;
+	if (!m || typeof m !== 'object' || !valid(m)) return null;
 	const b = bySlug.get(m.slug);
 	if (!b || !['bookmark', 'highlight', 'note'].includes(m.kind) || !Number.isInteger(m.c) || m.c < 1 || m.c > b.ch) return null;
 	if (!Array.isArray(m.vs) || !m.vs.length) return null;
@@ -28,18 +32,40 @@ function clean(m: any): Mark | null {
 	if (m.kind === 'note') { if (typeof m.note !== 'string' || !m.note.trim() || m.note.length > NOTE_MAX) return null; out.note = m.note; }
 	return out;
 }
+/** A work may leave the library or come back: a mark on one not here now is kept, and shown again if it returns. */
+function cleanLib(m: any): LibMark | null {
+	if (!m || typeof m !== 'object' || !valid(m) || !['bookmark', 'highlight', 'note'].includes(m.kind)) return null;
+	const ok = (x: unknown, n: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= n;
+	if (![m.work, m.page, m.at].every((x) => ok(x, 120) && /^[a-z0-9][a-z0-9.\-]*$/.test(x))) return null;
+	const out: LibMark = { id: ok(m.id, 64) ? m.id : newId(), kind: m.kind, work: m.work, page: m.page, at: m.at, name: ok(m.name, 400) ? m.name : m.at, made: +m.made || Date.now(), edited: +m.edited || +m.made || Date.now() };
+	if (m.kind === 'highlight') { if (!HUES.some((h) => h[0] === m.hue)) return null; out.hue = m.hue; }
+	if (m.kind === 'note') { if (typeof m.note !== 'string' || !m.note.trim() || m.note.length > NOTE_MAX) return null; out.note = m.note; }
+	return out;
+}
 const newId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
-function read(): Mark[] {
+type Both = { list: Mark[]; lib: LibMark[] };
+/** Both kinds are kept in one list, told apart by `work`. */
+const sort = (all: any[]): Both => ({ list: all.filter((m) => !m?.work).map(clean).filter(Boolean) as Mark[], lib: all.filter((m) => m?.work).map(cleanLib).filter(Boolean) as LibMark[] });
+let locked = false;
+function read(): Both {
 	try {
-		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{"marks":[]}');
-		return (raw.marks ?? []).map(clean).filter(Boolean) as Mark[];
-	} catch { return []; }
+		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{"format":"atrium-marks","version":1,"marks":[]}');
+		if (raw.format !== 'atrium-marks' || raw.version !== 1 || !Array.isArray(raw.marks)) throw Error();
+		const out = sort(raw.marks);
+		if (out.list.length+out.lib.length !== raw.marks.length || new Set(raw.marks.map((m: Mark) => m.id)).size !== raw.marks.length) throw Error();
+		return out;
+	} catch {
+		locked = true; marks.saved = false; say('Cannot read saved marks. Changes are blocked.');
+		return {list: marks.list, lib: marks.lib};
+	}
 }
+const everything = () => [...$state.snapshot(marks.list), ...$state.snapshot(marks.lib)];
 let pending: ReturnType<typeof setTimeout> | null = null;
 function write() {
 	pending = null;
-	try { localStorage.setItem(KEY, JSON.stringify({ format: 'atrium-marks', version: 1, marks: $state.snapshot(marks.list) })); marks.saved = true; }
+	if (locked) return;
+	try { localStorage.setItem(KEY, JSON.stringify({ format: 'atrium-marks', version: 1, marks: everything() })); marks.saved = true; }
 	catch { if (marks.saved) say('Could not save on this device: its storage may be full or switched off'); marks.saved = false; }
 }
 /** Saved a moment later, so typing a note is not a write a keystroke; and always before the page goes. */
@@ -48,14 +74,14 @@ const flush = () => { if (pending) { clearTimeout(pending); write(); } };
 
 export function loadMarks() {
 	if (marks.ready) return;
-	marks.list = read();
+	Object.assign(marks, read());
 	marks.ready = true;
 	addEventListener('pagehide', flush);
 	document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 	// another tab changed them: take its copy, or merge if this tab has an edit not yet saved
 	addEventListener('storage', (e) => {
 		if (e.key !== KEY) return;
-		if (pending) merge(read()); else marks.list = read();
+		if (pending || !marks.saved) mergeAll(read()); else Object.assign(marks, read());
 	});
 }
 
@@ -125,37 +151,66 @@ export function writeNote(slug: string, c: number, vs: number[], text: string) {
 	persist();
 }
 
-export function remove(ids: string[]) {
-	const gone = marks.list.filter((m) => ids.includes(m.id));
-	marks.list = marks.list.filter((m) => !ids.includes(m.id));
+/* On a passage of the library: one colour, one bookmark and one note at most. */
+export const libMarks = (work: string, page: string) => marks.lib.filter((m) => m.work === work && m.page === page);
+export type Passage = { work: string; page: string; at: string; name: string };
+/** `more` null, or a note with nothing in it, takes the mark away. */
+export function setLib(p: Passage, kind: Kind, more: { hue?: Hue; note?: string } | null) {
+	const had = marks.lib.find((m) => m.kind === kind && m.work === p.work && m.page === p.page && m.at === p.at), now = Date.now();
+	if (!more || (kind === 'note' && !more.note?.trim())) marks.lib = marks.lib.filter((m) => m !== had);
+	else if (had) Object.assign(had, more, { edited: now });
+	else marks.lib.push({ ...p, ...more, id: newId(), kind, made: now, edited: now });
+	persist();
+}
+
+export function remove(ids: string[]): Both {
+	const out = (m: { id: string }) => ids.includes(m.id), gone = { list: marks.list.filter(out), lib: marks.lib.filter(out) };
+	marks.list = marks.list.filter((m) => !out(m)); marks.lib = marks.lib.filter((m) => !out(m));
 	persist();
 	return gone;
 }
-export function restore(gone: Mark[]) { marks.list = [...marks.list.filter((m) => !gone.some((g) => g.id === m.id)), ...gone]; persist(); }
-export function removeAll() { const gone = marks.list; marks.list = []; persist(); return gone; }
+export function restore(gone: Both) {
+	marks.list = [...marks.list.filter((m) => !gone.list.some((g) => g.id === m.id)), ...gone.list];
+	marks.lib = [...marks.lib.filter((m) => !gone.lib.some((g) => g.id === m.id)), ...gone.lib];
+	persist();
+}
+export function removeAll(): Both { const gone = { list: marks.list, lib: marks.lib }; marks.list = []; marks.lib = []; persist(); return gone; }
 
 /* --- files ------------------------------------------------------------------------------ */
-export const exportJSON = () => JSON.stringify({ format: 'atrium-marks', version: 1, exported: new Date().toISOString(), marks: $state.snapshot(marks.list) }, null, 1);
+export const exportJSON = () => JSON.stringify({ format: 'atrium-marks', version: 1, exported: new Date().toISOString(), marks: everything() }, null, 1);
 
 /** Bring marks in: a mark already here is replaced only by a newer edit of itself. */
-function merge(incoming: Mark[]) {
+function merge<T extends { id: string; edited: number }>(into: T[], incoming: T[]) {
 	let added = 0, updated = 0, same = 0;
-	const byId = new Map(marks.list.map((m) => [m.id, m]));
+	const known = new Map(into.map((m) => [m.id, m]));
 	for (const m of incoming) {
-		const here = byId.get(m.id);
-		if (!here) { marks.list.push(m); byId.set(m.id, m); added++; }
+		const here = known.get(m.id);
+		if (!here) { into.push(m); known.set(m.id, m); added++; }
 		else if (m.edited > here.edited) { Object.assign(here, m); updated++; }
 		else same++;
 	}
 	return { added, updated, same };
 }
+function mergeAll(x: Both) {
+	const a = merge(marks.list, x.list), b = merge(marks.lib, x.lib);
+	return { added: a.added + b.added, updated: a.updated + b.updated, same: a.same + b.same };
+}
+const identity = (m: Mark | LibMark) => JSON.stringify('work' in m ? [m.kind,m.work,m.page,m.at] : [m.kind,m.slug,m.c,m.vs]);
 export function importJSON(text: string) {
 	let raw: any;
 	try { raw = JSON.parse(text); } catch { throw new Error('This file is not one Atrium exported: it could not be read.'); }
 	if (raw?.format !== 'atrium-marks' || !Array.isArray(raw.marks)) throw new Error('This file is not one Atrium exported.');
-	const good = raw.marks.map(clean).filter(Boolean) as Mark[];
-	const r = merge(good);
-	for (const k of new Set(good.filter((m) => m.kind === 'highlight').map((m) => `${m.slug} ${m.c}`))) { const [slug, c] = k.split(' '); paint(slug, +c, [], null); }
+	if (locked) throw Error('Cannot read existing marks.');
+	if (raw.version !== 1) throw Error('Unsupported export version.');
+	const good = sort(raw.marks);
+	const ids = new Map(everything().map(m => [m.id, m]));
+	for (const m of [...good.list, ...good.lib]) {
+		const prev = ids.get(m.id);
+		if (prev && identity(prev) !== identity(m)) throw Error('A mark ID belongs to another passage. Nothing imported.');
+		ids.set(m.id, m);
+	}
+	const r = mergeAll(good);
+	for (const k of new Set(good.list.filter((m) => m.kind === 'highlight').map((m) => `${m.slug} ${m.c}`))) { const [slug, c] = k.split(' '); paint(slug, +c, [], null); }
 	persist();
-	return { ...r, skipped: raw.marks.length - good.length };
+	return { ...r, skipped: raw.marks.length - good.list.length - good.lib.length };
 }

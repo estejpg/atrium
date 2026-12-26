@@ -9,6 +9,8 @@
 	import { prefs, keepPlace, type View } from '#lib/prefs.svelte.ts';
 	import { study, pickWord, clear, showPeek, hidePeek, leavePeek, ui, say } from '#lib/study.svelte.ts';
 	import { chapterMarks, toggleBookmark, hueName } from '#lib/marks.svelte.ts';
+	import { evidence, type Evidence } from '#lib/data.ts';
+	import { byNumber, type Entry } from '#lib/search.ts';
 	import { describeDifferences } from '#lib/greek-interlinear.ts';
 	import { neighbour, href, chapterName, cite, spaced, english, verseTokens, inOriginal, langName, htmlLang, type Token, type Block, type Run } from '#lib/bible.ts';
 
@@ -18,8 +20,8 @@
 	const lang = $derived(ch.lang[0]);
 	const rtl = $derived(lang !== 'grc');
 	const origName = $derived(langName(lang));
-	const views: [View, string, string][] = $derived([['en', 'English', 'English'], ['or', origName, origName], ['pa', 'Parallel', 'English and ' + origName + ' side by side'], ['il', 'Interlinear', origName + ' order, English under each word'], ['ri', 'Reverse', 'English order, ' + origName + ' under each phrase']]);
-	const view = $derived(prefs.view);
+	const views: [View, string, string][] = $derived(book.canon ? [['en', 'English', 'English']] : [['en', 'English', 'English'], ['or', origName, origName], ['pa', 'Parallel', 'English and ' + origName + ' side by side'], ['il', 'Interlinear', origName + ' order, English under each word'], ['ri', 'Reverse', 'English order, ' + origName + ' under each phrase']]);
+	const view = $derived(book.canon ? 'en' : prefs.view);
 
 	/* --- setting the text -------------------------------------------------- */
 	type Piece = { sp: boolean; pre: string; e: string; post: string; t: Token; note?: number; cap?: string };
@@ -66,6 +68,29 @@
 	const joined = (v: number, i: number) => inOriginal(byVerse.tv.get(v) ?? [])[i - 1][3].endsWith('־');
 	const greekCap = $derived(lang === 'grc' ? (inOriginal(byVerse.tv.get(1) ?? [])[0]?.[3] ?? '').normalize('NFD')[0]?.toUpperCase() ?? '' : '');
 	const initial = (c: string) => `/ornament/${/[A-Z]/.test(c) ? c : c.normalize('NFD')[0].toUpperCase().codePointAt(0)!.toString(16)}.svg`;
+
+	/* --- word by word -------------------------------------------------------- */
+	const byWord = $derived(view === 'il' || view === 'ri');
+	/** What the interlinear shows beyond the chapter's own file, fetched only when it is asked for. */
+	let ev: Evidence | undefined = $state.raw(), lex: Map<string, Entry> | undefined = $state.raw();
+	$effect(() => {
+		if (!byWord) return;
+		const slug = book.slug, c = ch.c;
+		evidence(slug, c).then((e) => { if (book.slug === slug && ch.c === c) ev = e; }, () => {});
+	});
+	$effect(() => { if (byWord && (prefs.lemma || prefs.meaning) && !lex) byNumber().then((m) => (lex = m), () => {}); });
+	/** Where the English of a word that has none of its own is found: → further on, ← further back, as the eye goes. */
+	function tie(v: number, t: Token): string {
+		const bare = ['', '–', '·', '?'][t[8]];
+		if (t[8] === 1 || !ev || ev.book !== book.slug || ev.chapter !== ch.c) return bare;
+		const ts = byVerse.tv.get(v) ?? [], o = inOriginal(ts);
+		const to = ev.words[v]?.[o.indexOf(t)]?.[5];
+		if (!to) return bare;
+		const there = to[1].map((n) => ts[n]).filter((x) => x && x !== t);
+		if (!there.length) return `${bare} ${to[0]}`;
+		const on = view === 'il' ? Math.min(...there.map((x) => x[7])) > t[7] : Math.min(...there.map((x) => ts.indexOf(x))) > ts.indexOf(t);
+		return on !== (view === 'il' && rtl) ? `${to[0]} →` : `← ${to[0]}`;
+	}
 
 	/* --- the reader's own marks ------------------------------------------------- */
 	const cm = $derived(chapterMarks(book.slug, ch.c));
@@ -188,7 +213,11 @@
 	$effect(() => {
 		ch; view; prefs.size; prefs.lead; prefs.face; prefs.headings; prefs.numbers; prefs.notes; prefs.refs; prefs.translit; prefs.gloss; prefs.strongs; prefs.parsing; paged;
 		untrack(async () => {
-			await tick(); await document.fonts?.ready;
+			await tick();
+			if (!landed) await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+			flow?.getBoundingClientRect();
+			await document.fonts?.ready;
+			if (!leaf || !flow) return;
 			at = 0; await measure(false);
 			const from = (page.state as any)?.from;
 			const held = hold; hold = 0;
@@ -231,7 +260,7 @@
 	});
 	let hold = 0;
 	function setView(v: View) {
-		if (v === view) return;
+		if (book.canon || v === view) return;
 		// stay with the verse being read
 		const here = study.verses[0] ?? (leaf && Number((firstVisible() as HTMLElement | null)?.dataset.v));
 		hold = here && here > 1 ? here : 0;
@@ -247,12 +276,13 @@
 		if (e.defaultPrevented || t.closest?.('input,textarea,select,[contenteditable],dialog') || e.altKey) return;
 		if (e.metaKey || e.ctrlKey) return;
 		const k = e.key;
+		if (k === ' ' && t.closest?.('button,a,summary')) return; // Space presses what has the focus
 		if (k === (back ? 'ArrowLeft' : 'ArrowRight') || k === 'PageDown' || (k === ' ' && paged && !e.shiftKey)) { e.preventDefault(); step(1, true); }
 		else if (k === (back ? 'ArrowRight' : 'ArrowLeft') || k === 'PageUp' || (k === ' ' && paged && e.shiftKey)) { e.preventDefault(); step(-1, true); }
 		else if (k === 'j' || k === 'k') {
 			const cur = study.verses.at(k === 'j' ? -1 : 0) ?? 0, v = Math.max(1, Math.min(ch.n, cur + (k === 'j' ? 1 : -1)));
 			pickVerse(v); reveal(document.getElementById(`v${v}`));
-		} else if (k >= '1' && k <= '5') setView(views[+k - 1][0]);
+		} else if (k >= '1' && k <= '5' && !book.canon) setView(views[+k - 1][0]);
 		else if ((k === 'b' || k === 'n') && study.verses.length) {
 			const w = cite(book, ch.c, study.verses);
 			if (k === 'b') say(toggleBookmark(book.slug, ch.c, study.verses) ? `${w} bookmarked` : `Bookmark on ${w} removed`);
@@ -266,7 +296,7 @@
 
 <svelte:head>
 	<title>{chapterName(book, ch.c)} · Atrium</title>
-	<meta name="description" content="{chapterName(book, ch.c)} in the Berean Standard Bible, with the {origName} beside it, word by word." />
+	{#if book.canon}<meta name="description" content="{chapterName(book, ch.c)} · World English Bible Classic, 2020" />{:else}<meta name="description" content="{chapterName(book, ch.c)} in the Berean Standard Bible, with the {origName} beside it, word by word." />{/if}
 </svelte:head>
 <svelte:window onkeydown={keys} />
 
@@ -277,7 +307,7 @@
 	{#if cm.get(1)?.bookmark}<span class="rb at-ini" aria-hidden="true"></span>{/if}
 {/snippet}
 {#snippet differs(v: number)}
-	{#if prefs.notes && data.nestle[v]}<p class="nd" dir="ltr">{#each describeDifferences('Nestle 1904', data.nestle[v]) as part, i (i)}{#if part.greek}<span lang="grc">{part.text}</span>{:else}{part.text}{/if}{/each}</p>{/if}
+	{#if v === 1 && prefs.notes && (data.comparison === "unavailable" || data.comparison === "incompatible")}<p class="nd">Nestle comparison {data.comparison}</p>{/if}{#if prefs.notes && data.nestle[v]}<p class="nd" dir="ltr">{#each describeDifferences('Nestle 1904', data.nestle[v]) as part, i (i)}{#if part.greek}<span lang="grc">{part.text}</span>{:else}{part.text}{/if}{/each}</p>{/if}
 {/snippet}
 {#snippet noted(v: number)}
 	{#each cm.get(v)?.ends ?? [] as m (m.id)}<button class="nm" data-note={m.id} aria-label="Your note on {cite(book, ch.c, m.vs)}" title="Your note"><Icon name="note" /></button>{/each}
@@ -290,7 +320,7 @@
 {#snippet head()}
 	<header dir="ltr" class={['chead', { capped: capped && view === 'en' }]}>
 		<h1><span class="bk">{book.slug === 'psalms' ? 'Psalm' : book.name}</span> <span class="cn">{ch.c}</span></h1>
-		<p class="edition" dir="ltr">{view === 'or' ? '' : 'Berean Standard Bible'}{view === 'en' ? '' : `${view === 'or' ? '' : ' · '}${origName}, ${lang === 'grc' ? 'Nestle base text' : 'Westminster Leningrad Codex'}`}</p>
+		{#if book.canon}<p class="edition" dir="ltr">World English Bible Classic · 2020</p>{:else}<p class="edition" dir="ltr">{view === 'or' ? '' : 'Berean Standard Bible'}{view === 'en' ? '' : `${view === 'or' ? '' : ' · '}${origName}, ${lang === 'grc' ? 'Nestle base text' : 'Westminster Leningrad Codex'}`}</p>{/if}
 	</header>
 {/snippet}
 {#snippet foot()}
@@ -300,7 +330,7 @@
 			<ol>{#each notes as n, i}<li><a class="fnl" href="#{n.v}" onclick={(e) => { e.preventDefault(); reveal(document.getElementById(`v${n.v}`)); }}>{String.fromCharCode(97 + i)}</a> <span class="quiet">{ch.c}:{n.v}</span> {@html n.h}</li>{/each}</ol>
 		</section>
 	{/if}
-	<p class="colophon" dir="ltr">{cite(book, ch.c)}, from the <a href="/sources">Berean Standard Bible</a> (public domain){view !== 'en' ? `; ${origName} from its translation tables` : ''}{#if (view === 'il' || view === 'ri') && prefs.notes && Object.keys(data.nestle).length}; wording that differs in <a href="/sources#n1904">Nestle 1904</a> (CC0) is noted under each verse{/if}.</p>
+	{#if book.canon}<p class="colophon" dir="ltr">{cite(book, ch.c)} · World English Bible Classic, 2020 · <a href="/sources#web-deuterocanon">eBible.org</a>. English only. No word alignment.</p>{:else}<p class="colophon" dir="ltr">{cite(book, ch.c)}, from the <a href="/sources">Berean Standard Bible</a> (public domain){view !== 'en' ? `; ${origName} from its translation tables` : ''}{#if (view === 'il' || view === 'ri') && prefs.notes && Object.keys(data.nestle).length}; wording that differs in <a href="/sources#n1904">Nestle 1904</a> (CC0) is noted under each verse{/if}.</p>{/if}
 	{#if !paged}
 		<nav class="turn" dir="ltr" aria-label="Chapters">
 			{#if prev}<a href={href(prev.b.slug, prev.c)} rel="prev"><Icon name="prev" size={14} /><span>{chapterName(prev.b, prev.c)}</span></a>{:else}<span></span>{/if}
@@ -329,7 +359,7 @@
 	<div class="leaf" dir={back ? 'rtl' : undefined} bind:this={leaf} onclick={onText} onmouseover={(e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-fn]'); if (el) { const n = +el.dataset.fn!; showPeek({ el, label: `Note ${String.fromCharCode(96 + n)}`, html: notes[n - 1].h }); } }} onmouseout={(e) => (e.target as HTMLElement).closest('[data-fn]') && hidePeek()} onfocusout={(e) => leavePeek(e.target)}
 		onfocusin={(e) => { if (paged && (e.target as HTMLElement).matches(':focus-visible')) turn(pageOf(e.target as Element), true); }}
 		ontouchstart={(e) => (touchX = e.touches[0].clientX)} ontouchend={(e) => { const d = e.changedTouches[0].clientX - touchX; if (paged && Math.abs(d) > 60) step(d < 0 !== back ? 1 : -1); }}
-		onscrollend={() => { if (paged && W) at = Math.round(Math.abs(leaf!.scrollLeft) / (W + GAP)); }}>
+		onscrollend={() => { if (leaf && paged && W) at = Math.round(Math.abs(leaf.scrollLeft) / (W + GAP)); }}>
 		<div class="flow" dir={rtl && (view === 'or' || view === 'il') ? 'rtl' : undefined} bind:this={flow} style="--cols:{paged ? cols : 1};--gap:{GAP}px">
 			{@render head()}
 			{#if view === 'en'}
@@ -337,7 +367,7 @@
 					{#each lines as k, ki}
 						{#if !k.runs}{@render heading(k)}
 						{:else}
-							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{p.sp && pi ? ' ' : ''}{p.pre}{#if p.cap}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
+							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{(p.sp && pi ? ' ' : '') + p.pre}{#if p.cap}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
 						{/if}
 					{/each}
 				</div>
@@ -376,12 +406,14 @@
 									<div class="sts">
 									{#each ts as t}
 										<button class={['st', { cur: isWord(v, t), kin: kin(t), none: t[8] !== 0 }]} data-w={wi(v, t)}>
-											{#if view === 'ri'}<span class="se" dir="ltr">{t[8] === 0 ? t[1] + (t[9] || t[0]) + t[2] : '·'}</span>{/if}
-											<span class="sg" lang={htmlLang(lang)} dir={rtl ? 'rtl' : 'ltr'}>{strip(t[3]).replace(/[׃׀]$/, '')}</span>
+											{#if view === 'ri'}<span class={['se', { tie: t[8] !== 0 }]} dir="ltr">{t[8] === 0 ? t[1] + (t[9] || t[0]) + t[2] : tie(v, t)}</span>{/if}
+											<span class="sg" lang={htmlLang(lang)} dir={rtl ? 'rtl' : 'ltr'}>{strip(t[3]).replace(/[׃׀]$/, '')}{#if view === 'ri' && prefs.order}<span class="so" dir="ltr">{inOriginal(byVerse.tv.get(v) ?? []).indexOf(t) + 1}</span>{/if}</span>
 											{#if prefs.translit}<span class="sr" dir="ltr">{t[4]}</span>{/if}
-											{#if view === 'il' && prefs.gloss}<span class="se" dir="ltr">{t[8] === 0 ? t[9] || t[0] : t[8] === 1 ? '–' : '·'}</span>{/if}
+											{#if view === 'il' && prefs.gloss}<span class={['se', { tie: t[8] !== 0 }]} dir="ltr">{t[8] === 0 ? t[9] || t[0] : tie(v, t)}</span>{/if}
+											{#if prefs.lemma && t[6]}<span class="lem" lang={htmlLang(lang)} dir={rtl ? 'rtl' : 'ltr'}>{lex?.get(t[6])?.l ?? '…'}</span>{/if}
+											{#if prefs.meaning && t[6]}<span class="mng" dir="ltr">{lex?.get(t[6])?.gloss ?? '…'}</span>{/if}
 											{#if prefs.strongs && t[6]}<span class="sn" dir="ltr">{t[6]}</span>{/if}
-											{#if prefs.parsing}<span class="sn" dir="ltr">{t[5]}</span>{/if}
+											{#if prefs.parsing && t[5]}<span class="sn" dir="ltr" title={ch.p[t[5]]}>{t[5]}</span>{/if}
 										</button>
 									{/each}
 									{@render noted(v)}
@@ -391,7 +423,14 @@
 							{/each}
 						{/if}
 					{/each}
-					<p class="quiet il-key" dir="ltr">· carried by the English of a neighbouring word &nbsp; – not translated &nbsp; [ ] supplied in English</p>
+					<dl class="quiet il-key" dir="ltr">
+						<div><dt>→ ←</dt><dd>carried by the English named, further on or back</dd></div>
+						<div><dt>·</dt><dd>carried by a neighbour; which is not recorded</dd></div>
+						<div><dt>–</dt><dd>not translated</dd></div>
+						<div><dt>?</dt><dd>the source does not say</dd></div>
+						<div><dt>[ ]</dt><dd>supplied in English</dd></div>
+						{#if view === 'ri' && prefs.order}<div><dt><span class="so">3</span></dt><dd>place in the {origName}</dd></div>{/if}
+					</dl>
 				</div>
 			{/if}
 			{@render foot()}

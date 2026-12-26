@@ -1,0 +1,100 @@
+{
+  "id": "vatican-ii",
+  "title": "Second Vatican Council",
+  "short": "Vatican II",
+  "author": null,
+  "date": "1962–1965",
+  "year": 1962,
+  "shelf": "councils",
+  "group": "Vatican councils",
+  "also": [],
+  "about": "A catalog of the sixteen documents of the Second Vatican Council, arranged by type.",
+  "unit": "document",
+  "toc": [
+    {
+      "label": "Constitutions",
+      "short": "Constitutions",
+      "kids": [
+        {
+          "label": "Lumen gentium",
+          "short": "Lumen gentium"
+        },
+        {
+          "label": "Dei verbum",
+          "short": "Dei verbum"
+        },
+        {
+          "label": "Sacrosanctum Concilium",
+          "short": "Sacrosanctum Concilium"
+        },
+        {
+          "label": "Gaudium et spes",
+          "short": "Gaudium et spes"
+        }
+      ]
+    },
+    {
+      "label": "Decrees",
+      "short": "Decrees",
+      "kids": [
+        {
+          "label": "Christus Dominus",
+          "short": "Christus Dominus"
+        },
+        {
+          "label": "Presbyterorum ordinis",
+          "short": "Presbyterorum ordinis"
+        },
+        {
+          "label": "Optatam totius",
+          "short": "Optatam totius"
+        },
+        {
+          "label": "Perfectae caritatis",
+          "short": "Perfectae caritatis"
+        },
+        {
+          "label": "Apostolicam actuositatem",
+          "short": "Apostolicam actuositatem"
+        },
+        {
+          "label": "Orientalium Ecclesiarum",
+          "short": "Orientalium Ecclesiarum"
+        },
+        {
+          "label": "Unitatis redintegratio",
+          "short": "Unitatis redintegratio"
+        },
+        {
+          "label": "Ad gentes",
+          "short": "Ad gentes"
+        },
+        {
+          "label": "Inter mirifica",
+          "short": "Inter mirifica"
+        }
+      ]
+    },
+    {
+      "label": "Declarations",
+      "short": "Declarations",
+      "kids": [
+        {
+          "label": "Nostra aetate",
+          "short": "Nostra aetate"
+        },
+        {
+          "label": "Dignitatis humanae",
+          "short": "Dignitatis humanae"
+        },
+        {
+          "label": "Gravissimum educationis",
+          "short": "Gravissimum educationis"
+        }
+      ]
+    }
+  ],
+  "editions": [],
+  "links": [],
+  "elsewhere": "Catalog entry only. No edition is available to read here."
+}

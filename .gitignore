@@ -5,6 +5,21 @@ data/raw
 static/data
 
 # local tools and system files
+__pycache__/
 .claude/
 .DS_Store
 *.log
+
+# Research editions and witnesses stay outside this source review.
+data/kept/deuterocanon/
+data/library/*
+!data/library/catechism-of-the-catholic-church/
+!data/library/vatican-ii/
+data/library/*/*
+!data/library/*/work.json
+.env
+.env.*
+.vercel/
+*.bundle
+*.key
+*.enc
