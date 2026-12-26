@@ -54,6 +54,14 @@
 	ok('Expanded shows more', $$('.xrefs li').length > few, [few, $$('.xrefs li').length]);
 	$('.xrefs .ref').dispatchEvent(new MouseEvent('mouseenter')); ok('a reference previews its passage', await until(() => $('.peek .peek-text')?.textContent.length > 30), $('.peek')?.textContent);
 	$('.xrefs .ref').dispatchEvent(new MouseEvent('mouseleave')); await wait(400); ok('the preview leaves', !$('.peek'));
+	// a verse as a picture: with no way to share a file (as here), it is saved
+	const saved = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) saved.push({ name: this.download, href: this.href }); else click.call(this); };
+	$$('.right .btn').find((b) => b.textContent.trim() === 'Picture').click(); await until(() => saved.length);
+	HTMLAnchorElement.prototype.click = click;
+	const pic = saved[0] && (await (await fetch(saved[0].href)).blob());
+	ok('Picture saves a card of the chosen verses', saved[0]?.name === 'john-1-3-5.png' && pic?.type === 'image/png' && pic.size > 8000, [saved[0]?.name, pic?.size]);
+	const bmp = pic && (await createImageBitmap(pic));
+	ok('and the card is square', bmp?.width === 1080 && bmp?.height === 1080, bmp && [bmp.width, bmp.height]);
 	key('j'); await wait(100); ok('j goes to the next verse', location.hash === '#6', location.hash);
 
 	key('Escape'); const s0 = $('.leaf').scrollLeft; key('ArrowRight'); await wait(200); ok('→ turns the page', $('.leaf').scrollLeft > s0, $('.leaf').scrollLeft);

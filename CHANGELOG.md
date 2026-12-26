@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- Share a verse as a picture: Picture in the study panel makes a square card of the chosen verses, with the reference and the edition, and shares or saves it.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1
