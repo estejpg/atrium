@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- A chapter that opens with a quotation mark, such as Isaiah 40, now has its initial, with the quotation mark set before it.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1

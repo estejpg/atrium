@@ -24,7 +24,7 @@
 	const view = $derived(book.canon ? 'en' : prefs.view);
 
 	/* --- setting the text -------------------------------------------------- */
-	type Piece = { sp: boolean; pre: string; e: string; post: string; t: Token; note?: number; cap?: string };
+	type Piece = { sp: boolean; pre: string; e: string; post: string; t: Token; note?: number; cap?: string; q?: string };
 	type Line = { k: string; t?: string; x?: Block['x']; runs?: { v: number; n?: 1; first?: boolean; ps: Piece[] }[] };
 	const notes = $derived(ch.notes);
 	const lines: Line[] = $derived.by(() => {
@@ -38,8 +38,9 @@
 				if (!p) return null;
 				const piece: Piece = { sp: spaced(last, p), pre: t[1], e: t[0], post: t[2], t, note: t[10] };
 				last = p;
-				if (!capped && !begun && k.k !== 'title' && r.n && r.v === 1 && !t[1] && /^[A-Z]/.test(t[0])) { capped = true; piece.cap = t[0][0]; piece.e = t[0].slice(1); }
-				if (k.k !== 'title') begun = true; // a chapter that begins with a quotation mark has no initial
+				// A chapter that opens with a quotation mark keeps it, set before the initial in the same colour.
+				if (!capped && !begun && k.k !== 'title' && r.n && r.v === 1 && /^[“‘"']*$/.test(t[1]) && /^[A-Z]/.test(t[0])) { capped = true; piece.cap = t[0][0]; piece.e = t[0].slice(1); piece.q = t[1]; piece.pre = ''; }
+				if (k.k !== 'title') begun = true; // only the chapter's first word can take the initial
 				return piece;
 			}).filter((x) => x) as Piece[] })) };
 		});
@@ -367,7 +368,7 @@
 					{#each lines as k, ki}
 						{#if !k.runs}{@render heading(k)}
 						{:else}
-							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{(p.sp && pi ? ' ' : '') + p.pre}{#if p.cap}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
+							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{(p.sp && pi ? ' ' : '') + p.pre}{#if p.cap}{#if p.q}<span class="ini-q">{p.q}</span>{/if}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
 						{/if}
 					{/each}
 				</div>
