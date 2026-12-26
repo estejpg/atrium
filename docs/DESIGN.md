@@ -61,5 +61,6 @@ Two sprites, drawn by `pipeline/sprite.py` as 16-pixel SVG frames and played wit
 
 ## Limits
 
+- Printing is checked in Chromium only, by script; how Safari and Firefox lay out the two columns and the initial on paper has not been looked at.
 - Tested in Chromium only. Safari, Firefox, a real phone and a screen reader have not been tried.
 - In the reading views a word is chosen by pointer. By keyboard, choose the verse and then the word from the list in the study panel.

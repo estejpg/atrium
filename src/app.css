@@ -434,11 +434,23 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--text); }
 }
 @media (max-width: 600px) { .prow { grid-template-columns: 1fr; gap: 4px; padding: .6em 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
+/* A chapter on paper: the text, its notes and its colophon, in two columns, without the interface or the reader's choice
+   of verse. The reader's own highlights, the initial and the red numbers print, which browsers leave out unless asked. */
+@page { margin: 16mm 15mm 18mm; }
 @media print {
 	body, .shell, main, .reader, .leaf, .paged .leaf { height: auto !important; overflow: visible !important; display: block; }
-	.left, .right, .bar, .pager, .turn, .side-toggle, .peek, .toast { display: none !important; }
-	.flow, .paged .flow { height: auto; columns: 2; max-width: none; font-size: 11pt; --size: 11pt; }
-	html { background: #fff; color: #000; }
+	.left, .right, .bar, .pager, .turn, .side-toggle, .peek, .toast, .skip, .nm, .reader::before, .reader::after { display: none !important; }
+	.reader, .reader.ornate { padding: 0; }
+	.leaf, .paged .leaf { margin: 0; width: auto; max-width: none; }
+	.flow, .paged .flow { height: auto; columns: 2; column-gap: 9mm; max-width: none; padding: 0; font-size: 11pt; --size: 11pt; }
+	.reader:not([data-view='en'], [data-view='or']) .flow { columns: 1; }
+	html, body { background: #fff; color: #000; }
+	.vs.sel, .prow.sel, .ilv.sel, .w.cur, .w.kin { background: none; box-shadow: none; text-decoration: none; }
+	.vn.sel span { background: none; color: var(--rubric); padding: 0; margin: 0; }
+	.vs.hl.sel { box-shadow: none; }
+	.ini, .ini-q, .rb, .vn, .cn, .hl, .vs.hl, .prow.hl, .ilv.hl { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	.b, .prow, .ilv { orphans: 2; widows: 2; }
+	.hd { break-after: avoid; }
 }
 .study .acts .hues, .study .acts .note-field, .study .acts .near { flex-basis: 100%; }
 .study .acts .hues { margin-top: 4px; }

@@ -18,18 +18,20 @@ const run=async(name,w=1280,h=800)=>{
  const path=name==='search'?'/search?q=%22in%20the%20beginning%22&s=john':name==='didache'?'/':'/bible/john/1'
  await p.goto(origin+path); await p.waitForFunction(()=>document.documentElement.dataset.theme); await p.waitForTimeout(500)
  if(!await p.title()||!await p.locator('body').innerText()||await p.locator('vite-error-overlay').count())throw Error('page identity')
+ if(name==='print'){await p.evaluate(()=>{document.documentElement.dataset.theme='dark'});await p.emulateMedia({media:'print'});await p.waitForTimeout(300)}
  if(name==='access'){if(!await p.evaluate(source('marks-seed')))throw Error('no marks');await p.reload();await p.waitForTimeout(600)}
  let results=await p.evaluate(name==='search'?search:source(name))
  if(name==='marks'){
  if(!results.next||!p.url().endsWith('/notes'))throw Error('missed reload')
  delete results.next;await p.reload();await p.waitForTimeout(600);Object.assign(results,await p.evaluate(source(name)))
  }
+ if(name==='print'){const pdf=(await p.pdf({format:'A4'})).toString('latin1'),n=(pdf.match(/\/Type\s*\/Page[^s]/g)||[]).length;results['John 1 prints on 2 to 8 pages']=n>=2&&n<=8?'pass':'FAIL '+n}
  const rows=Object.entries(results)
  console.log(name,w,JSON.stringify(results))
  if(name==='access')for(const theme of ['light','sepia','dark'])for(const state of ['en','or','pa','il','ri','verse','word','word, interlinear','settings','go-to']){
   if(!Object.hasOwn(results,theme+' '+state)) errors.push('missing '+theme+' '+state)
  }
- if(rows.length<({reader:40,marks:34,search:36,didache:8,nestle:15,access:w<=860?31:30})[name])errors.push('required states missing')
+ if(rows.length<({reader:40,marks:34,search:36,didache:8,nestle:15,print:8,access:w<=860?31:30})[name])errors.push('required states missing')
  for(const [k,v] of rows){
  if(k.startsWith('times:'))continue
  if(name==='access'?(!Array.isArray(v)||v.length):v!=='pass')errors.push(k+': '+JSON.stringify(v))
@@ -40,7 +42,7 @@ const run=async(name,w=1280,h=800)=>{
  if(errors.length){console.error('FAIL',name,w,errors);process.exitCode=1}else console.log('PASS',name,w)
 }
 try{
- await Promise.all(['reader','marks','nestle','didache','search'].map(n=>run(n)))
+ await Promise.all(['reader','marks','nestle','didache','search','print'].map(n=>run(n)))
  await Promise.all([[1280,800],[820,1024],[390,844],[320,700]].map(([w,h])=>run('access',w,h)))
 } finally {await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

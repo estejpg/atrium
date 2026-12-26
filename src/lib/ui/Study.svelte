@@ -220,6 +220,11 @@
 			<h3 class="lit"><span class="sprite lamp" style="--z:3" aria-hidden="true"></span>Study</h3>
 			{#if book.canon}<p class="quiet">Choose a verse number to save a mark or copy a reference.</p>{:else}<p class="quiet">Choose a verse number for its cross-references and words, or any word for the {original} behind it, its forms and every place it occurs.</p>{/if}
 		</section>
+		<section>
+			<h3>On paper</h3>
+			<p class="quiet">The chapter in two columns, with its notes and your highlights, in the view you are reading. Choose Save as PDF in the print window for a file.</p>
+			<p><button class="btn" onclick={() => print()}><Icon name="download" size={14} />Print or save as PDF</button></p>
+		</section>
 	{/if}
 	<footer class="ed">
 		{#if book.canon}<p>World English Bible Classic · 2020 · eBible.org</p>{:else}<p><b>Berean Standard Bible</b>, public domain. {original} from the Berean tables{ch.lang.includes('grc') ? ' (Nestle base text)' : ' (Westminster Leningrad Codex)'}. Lexicon <a href="https://www.stepbible.org" rel="external">STEP Bible</a>, CC BY{ch.lang.includes('grc') ? '' : ', with Strong’s definitions'}. Cross-references <a href="https://www.openbible.info/labs/cross-references/" rel="external">OpenBible.info</a>, CC BY. <a href="/sources">All sources</a></p>{/if}
