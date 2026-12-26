@@ -12,4 +12,8 @@ The review build accepts two catalog entries. The original Didache excerpt keeps
 
 The TEI reader, OCR comparison, witness alignment and collation helpers are available for offline editorial work. Keep source copies, proposed corrections and logs separate from public Git history. For each future edition, record the printing, translation, digital provider, checksum, evidence, complete page collation, discrepancies, attribution and permission for each territory and channel. Review redistribution through the web, export and API independently. A status field in a source record cannot grant permission.
 
+## Editions being prepared
+
+An importer may write a work whose editions are all `held` into `data/library/`, with its ledger entries in `data/library/sources/`. Git ignores both, the build never writes a held edition, and `pipeline/review.py` refuses any edition marked `published`. The first is the Didache in Greek, Lake 1912, from First1KGreek: `python3 pipeline/library/importers/didache.py` fetches the transcription, pins it, applies the corrections read on the page scans of pp. 308–332, and records a structure check and a full scan check. It stays held until the owner decides on its CC BY-SA 4.0 licence and a second reader has checked the collation.
+
 No release is enabled by this change.
