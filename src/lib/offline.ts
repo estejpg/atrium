@@ -1,7 +1,7 @@
 /** Keeping a book on this device for reading without a connection. The service worker (src/service-worker.ts) serves
  *  what is kept here; this side chooses what to keep. A new build starts a new cache, so the books chosen are listed in
  *  local storage and kept again quietly after an update. */
-import { version } from '$app/environment';
+import { version } from '$app/env';
 import type { Book } from './bible.ts';
 
 const STORE = 'atrium.offline';

@@ -7,12 +7,14 @@
    a book the reader chose to keep (src/lib/offline.ts), opens again with no connection. The data files are pinned by
    checksum (src/lib/edition.ts), so a copy kept from an older edition is refused rather than mixed in.
    Each build has its own cache, and the old one is cleared once the new worker takes over. */
-import { build, files, version } from '$service-worker';
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
+import { self as sw } from '$app/service-worker';
 
-const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `atrium-${version}`;
+const abs = (p: string) => (p.startsWith('/') ? p : `/${p}`);
 /** The app, and the small drawings it uses; not the data (thousands of files) nor the notices. */
-const SHELL = [...build, ...files.filter((f) => f.endsWith('.svg') || f.endsWith('.webmanifest'))];
+const SHELL = [...immutable.map((f) => abs(f.path)), ...assets.map((f) => abs(f.path)).filter((f) => f.endsWith('.svg') || f.endsWith('.webmanifest'))];
 const shell = new Set(SHELL);
 
 sw.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))));
