@@ -211,6 +211,7 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .par li { padding: 3px 0; } .par .quiet { display: block; font-size: var(--t1); }
 .study .acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .hint { flex-basis: 100%; font-size: var(--t1); }
+.report { flex-basis: 100%; font-size: var(--t1); margin-top: 2px; }
 .wlist { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -6px; }
 .wlist button { display: flex; flex-direction: column; padding: 3px 6px; text-align: start; }
 .wlist .g { font-size: var(--t3); line-height: 1.4; } .wlist .e { font-size: var(--t1); color: var(--quiet); max-width: 11em; }

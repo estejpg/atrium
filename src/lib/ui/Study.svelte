@@ -10,6 +10,7 @@
 	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, kwic, type Chapter, type Book } from '#lib/bible.ts';
 	import { crossRefs, word, bookText, type Word } from '#lib/data.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import { reportUrl } from '#lib/report.ts';
 	import { marks, find, toggleBookmark, paint, writeNote, notesNear, HUES, hueName, type Hue } from '#lib/marks.svelte.ts';
 
 	let { ch, book }: { ch: Chapter; book: Book } = $props();
@@ -40,6 +41,13 @@
 		const url = new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href;
 		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (${book.canon ? 'WEB Classic' : 'BSB'})`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
 	}
+
+	/** The wrong-word form, with the passage chosen and what this page shows for it. */
+	const report = $derived(vs.length ? reportUrl({
+		title: cite(book, ch.c, vs),
+		where: `${new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href} (${cite(book, ch.c, vs)}, ${book.canon ? 'World English Bible Classic' : 'Berean Standard Bible'})`,
+		shows: vs.map((v) => (vs.length > 1 ? `${v} ` : '') + verseText(tokens.get(v) ?? [])).join(' ')
+	}) : '');
 
 	/* --- the reader's own marks ------------------------------------------------- */
 	const bm = $derived(vs.length ? find('bookmark', book.slug, ch.c, vs) : undefined);
@@ -90,6 +98,7 @@
 				<p class="tr">{w.tr || "Transliteration unavailable"}{#if w.e}{' '}<span class="quiet">· “{w.e}”</span>{/if}</p>
 				<p class="where">as written in <a href={href(w.at.slug, w.at.c, w.at.v)}>{cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}</a></p>
 				{#if place >= 0}<WordFacts {w} i={place} />{/if}
+				<p class="quiet report"><a class="plain" rel="external" href={reportUrl({ title: `${cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}, ${w.g}`, where: `${new URL(href(w.at.slug, w.at.c, w.at.v), page.url.origin).href} (${cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])})`, shows: [w.g, w.tr, w.e && `“${w.e}”`, w.m, w.s].filter(Boolean).join(' · ') })}>Report a wrong word here</a></p>
 				{#if !w.s}<p class="quiet unnumbered">The source gives this word no Strong’s number, so it has no lexicon entry or concordance. Such words are mostly a preposition with an ending.</p>{/if}
 			</section>
 			{#if e}
@@ -156,6 +165,7 @@
 					<textarea id="note-field" bind:this={area} bind:value={draft} oninput={() => writeNote(book.slug, ch.c, vs, draft)} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); area?.blur(); } }} placeholder="Write a note. It is saved as you type."></textarea>
 				</div>
 			{/if}
+			<p class="quiet report"><a class="plain" href={report} rel="external">Report a wrong word in {which}</a></p>
 			{#if near.length}
 				<ul class="near" aria-label="Other notes on these verses">
 					{#each near as m (m.id)}<li><a class="plain" href={href(m.slug, m.c, m.vs[0], m.vs.at(-1))}>Note on {cite(book, m.c, m.vs)}</a><p>{m.note}</p></li>{/each}
