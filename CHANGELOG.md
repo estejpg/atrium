@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- Read without a connection: chapters you read are kept on your device, Keep for offline in the study panel keeps a whole book, and Atrium can be installed as an app.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1

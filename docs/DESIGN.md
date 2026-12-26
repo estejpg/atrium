@@ -61,5 +61,6 @@ Two sprites, drawn by `pipeline/sprite.py` as 16-pixel SVG frames and played wit
 
 ## Limits
 
+- Offline reading: a book kept for offline is kept again after each update, which fetches it anew. Word study, search and the library need a connection. The install icon is the SVG mark only; iOS wants a PNG, not yet drawn.
 - Tested in Chromium only. Safari, Firefox, a real phone and a screen reader have not been tried.
 - In the reading views a word is chosen by pointer. By keyboard, choose the verse and then the word from the list in the study panel.

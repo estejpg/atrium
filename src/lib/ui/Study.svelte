@@ -10,6 +10,7 @@
 	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, kwic, type Chapter, type Book } from '#lib/bible.ts';
 	import { crossRefs, word, bookText, type Word } from '#lib/data.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import { can, isKept, keep, drop } from '#lib/offline.ts';
 	import { marks, find, toggleBookmark, paint, writeNote, notesNear, HUES, hueName, type Hue } from '#lib/marks.svelte.ts';
 
 	let { ch, book }: { ch: Chapter; book: Book } = $props();
@@ -39,6 +40,17 @@
 		const ref = cite(book, ch.c, vs);
 		const url = new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href;
 		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (${book.canon ? 'WEB Classic' : 'BSB'})`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
+	}
+
+	/* --- the book kept for reading offline ---------------------------------------- */
+	let offline = $state(false), keptHere = $state(false), saving: [number, number] | null = $state(null);
+	$effect(() => { const b = book; offline = can(); isKept(b).then((k) => { if (b === book) keptHere = k; }, () => {}); });
+	async function save() {
+		const b = book;
+		saving = [0, 1];
+		try { await keep(b, (d, o) => (saving = [d, o])); if (b === book) keptHere = true; say(`${b.name} kept for reading offline`); }
+		catch { say('It could not all be kept. Check the connection and try again.'); }
+		finally { saving = null; }
 	}
 
 	/* --- the reader's own marks ------------------------------------------------- */
@@ -202,6 +214,14 @@
 		</section>
 	{:else}
 		<header class="sh"><p>{cite(book, ch.c)}</p></header>
+		{#if offline}
+			<section class="offline">
+				<h3>Offline</h3>
+				{#if saving}<p class="quiet" aria-live="off">Keeping {book.name}: {Math.floor((saving[0] / saving[1]) * 100)}%</p>
+				{:else if keptHere}<p class="quiet">{book.name} is kept on this device, to read without a connection. <button class="plain" onclick={() => drop(book).then(() => { keptHere = false; say(`${book.name} no longer kept`); })}>Remove it</button></p>
+				{:else}<p><button class="btn" onclick={save}><Icon name="download" size={14} />Keep {book.name} for offline</button></p><p class="quiet">Chapters you read are kept too, until the next update.</p>{/if}
+			</section>
+		{/if}
 		{#if outline.length}
 			<section>
 				<h3>In this chapter</h3>
