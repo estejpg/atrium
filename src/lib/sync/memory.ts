@@ -11,6 +11,8 @@ type Row = WireMark & { seen: number };
 
 export class MemoryServer {
 	private rows = new Map<string, Map<string, Row>>();
+	/** What the payment webhook would write: user id to supporter-until. */
+	readonly supporters = new Map<string, string>();
 	private seq = 0;
 	now = () => Date.now();
 	push(user: string, rows: WireMark[]) {
@@ -47,4 +49,5 @@ export class MemoryBackend implements SyncBackend {
 		const got = this.server.pull(this.user(), cursor ? +cursor : 0, this.pageSize);
 		return { rows: got.map(({ seen: _s, ...r }) => r), cursor: got.length ? String(got.at(-1)!.seen) : cursor };
 	}
+	async entitlement() { return { supporterUntil: this.server.supporters.get(this.user()) ?? null }; }
 }

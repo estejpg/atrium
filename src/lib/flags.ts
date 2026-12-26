@@ -8,7 +8,12 @@
        supabase: the real thing; also needs VITE_SUPABASE_URL and VITE_SUPABASE_KEY (the
                  project's public key, never the service key).
 
-   See docs/backend/SYNC.md. */
+     VITE_ATRIUM_SUPPORT   off (unset) | test
+       test: a "Become a supporter" box that opens a Stripe Payment Link in TEST mode. Needs
+             VITE_STRIPE_SUPPORTER_LINK, a https://buy.stripe.com/test_… address; any other
+             address keeps it off. There is no live mode yet: going live is a code change.
+
+   See docs/backend/SYNC.md and docs/backend/SUPPORT.md. */
 
 type Env = Record<string, string | undefined>;
 const env: Env = ((import.meta as ImportMeta & { env?: Env }).env ?? {}) as Env;
@@ -22,3 +27,12 @@ export function syncMode(e: Env = env): SyncMode | null {
 }
 export const SYNC = syncMode();
 export const SUPABASE = { url: env.VITE_SUPABASE_URL ?? '', key: env.VITE_SUPABASE_KEY ?? '' };
+
+export type SupportMode = 'test';
+/** Test-mode Stripe Payment Links start with https://buy.stripe.com/test_ ; a live link is refused. */
+export const isTestLink = (v: string | undefined) => !!v && /^https:\/\/buy\.stripe\.com\/test_[A-Za-z0-9]+$/.test(v.trim());
+export function supportMode(e: Env = env): SupportMode | null {
+	return e.VITE_ATRIUM_SUPPORT?.trim() === 'test' && isTestLink(e.VITE_STRIPE_SUPPORTER_LINK) ? 'test' : null;
+}
+export const SUPPORT = supportMode();
+export const SUPPORTER_LINK = SUPPORT ? env.VITE_STRIPE_SUPPORTER_LINK!.trim() : '';

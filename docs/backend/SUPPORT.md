@@ -1,0 +1,58 @@
+# Supporters: Stripe checkout in test mode
+
+*Built and tested in test mode, switched off. No Stripe account, product, key or webhook was created, and the webhook function has never been deployed. No real money can move through this code: it accepts only test-mode links and test-mode events.*
+
+This is step 3 of the order of work in the back-end design (`docs/backend/ARCHITECTURE.md`, pull request #7), on top of accounts and sync (pull request #15).
+
+## How a reader becomes a supporter
+
+1. On the notes page, a signed-in reader presses **Become a supporter**. It opens a Stripe **Payment Link** with `client_reference_id` set to their account id and their email filled in. Starting a payment needs no server, and Atrium never sees a card.
+2. Stripe takes the payment and sends the reader back to `/notes?supported=1`, which thanks them and checks their status a few seconds later.
+3. Stripe calls the webhook (`backend/supabase/functions/stripe-webhook`). It refuses any call without Stripe's signature, then:
+
+| Event | What changes |
+| --- | --- |
+| `checkout.session.completed` | Links the account to the Stripe customer. A one-time payment makes the reader a supporter for 365 days. |
+| `invoice.paid` | Supporter until the end of the paid period, plus 3 days' grace for a late renewal. If the checkout hasn't linked the customer yet, it answers 409 so Stripe retries later. |
+| `customer.subscription.deleted` | Supporter status ends when the subscription ended. |
+| anything else, or any live-mode event | Ignored. |
+
+4. The page reads `entitlements.supporter_until` for the signed-in account and shows the date. Readers can only read their own row; only the webhook (with the service key) writes it.
+
+Cancelling and changing a card happen in Stripe's customer portal, so Atrium needs no screens for them. Linking the portal is a small follow-up once a Stripe account exists.
+
+## The switch
+
+| Variable | Value |
+| --- | --- |
+| `VITE_ATRIUM_SUPPORT` | `test` to show the box; unset (default) hides it and its code is never downloaded |
+| `VITE_STRIPE_SUPPORTER_LINK` | a test-mode Payment Link, `https://buy.stripe.com/test_…`. A live link keeps the box off. |
+
+There is no live mode. Going live means changing `flags.ts` and setting `ACCEPT_LIVE=yes` on the webhook, and needs Esteban's yes.
+
+To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VITE_ATRIUM_SUPPORT=test VITE_STRIPE_SUPPORTER_LINK=https://buy.stripe.com/test_x npm run dev`, sign in on `/notes` with any address, and press **Pretend the payment went through**.
+
+## Files
+
+| File | Does |
+| --- | --- |
+| `src/lib/support/checkout.ts` | Builds the Payment Link address; reads a supporter date. |
+| `src/lib/ui/SupportPanel.svelte` | The box on the notes page. |
+| `backend/supabase/functions/_shared/stripe.ts` | Signature check (HMAC-SHA256, 5-minute tolerance, constant-time compare) and what each event changes. No network, so it runs in the tests. |
+| `backend/supabase/functions/stripe-webhook/index.ts` | The edge function: a stub that wires the above to three database functions. Not deployed. |
+| `docs/backend/support.sql` | `entitlements` and the three functions the webhook calls. |
+| `tests/support.test.ts` | The switch, the link, signatures (wrong, old, changed body, several), every event, and reading status through a back-end. |
+
+## Steps to try it in Stripe's test mode (Esteban)
+
+1. In a Stripe account, in **test mode**: create a product "Atrium supporter" with a yearly or monthly price, and a Payment Link for it. Set its confirmation page to `https://<site>/notes?supported=1`.
+2. Run `sync.sql` and `support.sql` in the Supabase project (see SYNC.md).
+3. Add a test-mode webhook endpoint pointing at the function's address, for the three events above. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…` and `supabase functions deploy stripe-webhook --no-verify-jwt`.
+4. Build a preview with the sync and support variables, sign in, pay with card 4242 4242 4242 4242, and check that the date appears.
+
+## Decisions for Esteban
+
+- **Stripe account**: yours, or a merchant of record (Paddle, Lemon Squeezy) that handles sales tax and VAT for you. This code fits Stripe; a merchant of record would need its own webhook rules.
+- **What supporters pay and get**: price, monthly or yearly, a one-time option, and whether sync is for supporters only or for everyone.
+- **Taxes and refunds**: Stripe Tax or not, and a refund policy, which the terms of use (pull request #6) must state before going live.
+- **Donations without an account**: the box works signed out too (no account is linked). Whether to keep a separate plain donation link (GitHub Sponsors or Ko-fi, as #7 suggests) is open.

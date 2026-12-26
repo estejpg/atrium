@@ -32,6 +32,8 @@ export interface SyncBackend {
 	push(rows: WireMark[]): Promise<void>;
 	/** Rows the server saw after `cursor` (null: all), and the cursor to give next time. */
 	pull(cursor: string | null): Promise<{ rows: WireMark[]; cursor: string | null }>;
+	/** Until when the signed-in reader is a supporter (an ISO time), or null. Set only by the payment webhook. */
+	entitlement(): Promise<{ supporterUntil: string | null }>;
 }
 
 export class SyncError extends Error {
