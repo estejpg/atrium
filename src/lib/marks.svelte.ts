@@ -87,8 +87,11 @@ function write() {
 	try { localStorage.setItem(KEY, JSON.stringify(encode(everything(), tombstones()))); marks.saved = true; }
 	catch { if (marks.saved) say('Could not save on this device: its storage may be full or switched off'); marks.saved = false; }
 }
+const watchers = new Set<() => void>();
+/** Called after the reader changes their marks (not after a merge from sync). Returns a function that stops it. */
+export function onMarksChange(f: () => void) { watchers.add(f); return () => { watchers.delete(f); }; }
 /** Saved a moment later, so typing a note is not a write a keystroke; and always before the page goes. */
-function persist() { if (pending) clearTimeout(pending); pending = setTimeout(write, 250); }
+function persist(changed = true) { if (pending) clearTimeout(pending); pending = setTimeout(write, 250); if (changed) for (const f of watchers) f(); }
 const flush = () => { if (pending) { clearTimeout(pending); write(); } };
 
 export function loadMarks() {
@@ -212,6 +215,24 @@ function mergeAll(x: All, revive = false) {
 	Object.assign(marks, split(r.live)); marks.gone = r.gone;
 	return { added: r.added, updated: r.updated, removed: r.removed, same: r.same };
 }
+/* --- sync ------------------------------------------------------------------------------- */
+/** Every mark and tombstone as plain data, for sync to compare with what the server holds. */
+export const localMarks = () => ({ live: everything(), gone: tombstones() });
+/** Bring in what sync pulled. Each row is checked as a file's would be; the newer edit wins, a newer removal takes a mark away. */
+export function mergeFromSync(x: { live: unknown[]; gone: unknown[] }) {
+	if (locked) return null;
+	const good = sort(x.live);
+	const r = mergeAll({ ...good, gone: x.gone.map(cleanGone).filter(Boolean) as Removed[] });
+	if (r.added || r.updated || r.removed) persist(false);
+	// highlights made on two devices may cover the same verse: then the later one keeps it, as when painting
+	for (const k of new Set(good.list.filter((m) => m.kind === 'highlight').map((m) => `${m.slug} ${m.c}`))) {
+		const [slug, c] = k.split(' '), seen = new Set<number>();
+		const hl = marks.list.filter((m) => m.kind === 'highlight' && m.slug === slug && m.c === +c);
+		if (hl.some((m) => m.vs.some((v) => seen.has(v) || !seen.add(v)))) paint(slug, +c, [], null);
+	}
+	return r;
+}
+
 const identity = (m: Mark | LibMark | Removed) => JSON.stringify('work' in m ? [m.kind,m.work,m.page,m.at] : [m.kind,m.slug,m.c,m.vs]);
 export function importJSON(text: string) {
 	let raw: any, file: ReturnType<typeof decode>;
