@@ -6,13 +6,13 @@ Reviewed 26 December 2026. Update it when a priority moves, and at least once a 
 
 ## Where Atrium stands
 
-- **Scripture is complete and checked**: the Berean Standard Bible with Hebrew, Aramaic and Greek under every word, 31,102 verses compared with the published text, an interlinear and reverse interlinear, word study across 13,876 lexicon entries, cross-references, search in three languages, and bookmarks, highlights and notes kept on the reader's device.
+- **Scripture is complete and checked against its source files**: the Berean Standard Bible with the Hebrew, Aramaic and Greek beneath it, an interlinear and reverse interlinear, word study across 13,876 lexicon entries, cross-references, search in three languages, and bookmarks, highlights and notes kept on the reader's device. The English matches the publisher's plain-text release in all 31,102 verse references; 31,086 of them have text, and the 16 the BSB leaves blank are blank here too. The Greek and Hebrew are compared with independent editions to stated thresholds, not word for word. See [what these statements rest on](#what-these-statements-rest-on).
 - **Beyond Scripture there is one section**: Didache I.1 (Lake, 1912), and two catalog notices (Vatican II, the Catechism) with no text, because both are under Holy See copyright.
 - **Two lines of code**: `main` is what deploys to the Vercel preview. `integration/atrium-reader` is `main` plus one large review commit (word pages, collection shelves, the API page, the new type and design system, catalog contracts). Vercel deployments are off for it, and `pipeline/review.py` refuses to build it on Vercel.
 - **Not public on purpose**: every page says `noindex`, and `static/llms.txt` calls the build a private review copy.
 - **No automatic checks** until [#2](https://github.com/estejpg/atrium/pull/2): the tests need the 137 MB source fetch, so nothing ran them unless someone did by hand.
 - **Tested in Chromium only**, at emulated sizes. No real phone, tablet, Safari, Firefox or screen reader yet.
-- **No licence for the code** in the repository, so nobody may legally reuse or contribute to it yet.
+- **No licence for the code** in the repository, so nobody else has permission to copy, change or redistribute it, and contributions have no stated terms.
 
 ## Who it is for, and why they would choose it
 
@@ -20,10 +20,10 @@ Reviewed 26 December 2026. Update it when a priority moves, and at least once a 
 | --- | --- | --- |
 | Students of Greek and Hebrew (seminary, college, self-taught) | The original under the English, parsing, every use of a word | All of it free, with no account and no install. Free tools exist (STEPBible, Blue Letter Bible); Atrium's difference is a quiet reading page and the library beyond Scripture |
 | Pastors and Bible study leaders | Fast lookup, cross-references, notes, a clean page to print or project | A quiet reader that opens on any device |
-| Readers of the creeds, councils and Fathers | The texts themselves, in one place, with Scripture beside them | Every text sourced, collated against a printed page and named by edition |
+| Readers of the creeds, councils and Fathers | The texts themselves, in one place, with Scripture beside them | The rule for every text after Scripture: named by edition and collated against a scan of a printed page before it is linked. One section (Didache I.1) meets it today; the rest are planned |
 | Developers and other projects | Open, checked Bible data | A ledger of licences and checksums, and later an API |
 
-The promise to keep in every decision: **every word on the page can be traced to a named edition, and reading is free.**
+The promise to keep in every decision: **every word of a reading text comes from a pinned file of a named edition, and reading is free.** Today that holds for Scripture and Didache I.1. A checksum shows which file was used, not that the edition is free of error, and the study layers (glosses, parsing, lexicon) have small recorded gaps.
 
 ## Priorities at a glance
 
@@ -78,7 +78,7 @@ Atrium is a static site with no server, and that should stay true for reading. A
 
 ### Editorial workflow
 
-How a text gets in and how an error gets out, so that "every word can be traced to a named edition" stays true as readers arrive. Workflow proposed in [#5](https://github.com/estejpg/atrium/pull/5).
+How a text gets in and how an error gets out, so that "every word of a reading text comes from a named edition" stays true as readers arrive. Workflow proposed in [#5](https://github.com/estejpg/atrium/pull/5).
 
 - **Now**: a "report a wrong word" form and a "propose a text" form on GitHub; a checklist on every pull request that changes a text (edition, scan, collation, second copy, licence by territory); a status for each work from candidate to published.
 - **Next**: a "report this verse" link on the reading page that opens the form with the passage filled in; a public corrections log.
@@ -121,7 +121,7 @@ Money in, without ever putting a text behind payment. Options in the back-end de
 Paid service around the free reader, for people and institutions.
 
 - **Next**: the supporter tier (sync on every device, print and PDF without limits, early access).
-- **Later**: a church and classroom plan (a shared reading plan, a teacher's notes visible to a class); an embeddable verse widget, free with credit and paid without; the API's heavy-use tier; an offline licence for seminaries and mission schools. Only for data whose licences allow it: the BSB is public domain; STEPBible and OpenBible are CC BY and need credit in every paid product.
+- **Later**: a church and classroom plan (a shared reading plan, a teacher's notes visible to a class); an embeddable verse widget, free with credit and paid without; the API's heavy-use tier; an offline licence for seminaries and mission schools. Only for data whose licences allow it. The BSB and the Greek and Hebrew texts are recorded as public domain; STEPBible's lexicons and tagged texts, the Clear Bible alignments and the Open Scriptures markup and tagging are CC BY 4.0, and the OpenBible.info cross-references are CC BY (version not recorded). Every paid product must carry their credits. Parsing that upstream marks non-commercial or share-alike is not used, and any share-alike text added later brings its own conditions.
 
 ### Marketing and launch
 
@@ -164,3 +164,40 @@ Without it, nobody knows whether outreach works.
 | Handles to claim on social sites | Names go fast; sign-ups are his | Claim before launch |
 | Email provider | A public signup in his name | Buttondown or similar |
 | Back-end host for sync | Cost and lock-in | See the back-end design |
+
+## What these statements rest on
+
+Checked on 27 December 2026 against the repository's own records. Figures are from the latest data build (`docs/verification.json`, written by `pipeline/verify.py` on every data build, which the Check run repeats).
+
+### Verification scope
+
+| Statement | Evidence | Scope and limits |
+| --- | --- | --- |
+| English matches the publisher's text | `pipeline/verify.py`: 31,102 of 31,102 verse references identical to the BSB plain-text release, whitespace aside | 31,102 counts reference slots. 31,086 have English; 16 New Testament verses are blank in the BSB and blank here. Both files come from the same publisher, so this checks Atrium's assembly of the text, not the translation itself |
+| Pages show that text | `tests/pages.py`: 31,102 of 31,102, recorded in [the plan](PLAN.md) on 21 December 2026 | Compares each built page with Atrium's own text files. Run by hand after a build; not part of `npm test` or the Check run yet |
+| Greek compared | 136,612 of 138,299 words (98.78%) match Nestle 1904 in letters; the build needs 98.5% | Accents and punctuation set aside. The Greek in the BSB tables differs from Nestle 1904 in places; where the wording differs, a note stands under the verse (714 verses) |
+| Hebrew and Aramaic compared | 305,394 of 305,508 words (99.963%) match the Open Scriptures Leningrad Codex in letters; 99.547% with vowel points | Nehemiah 7:68 has no Hebrew in the edition |
+| Study layers | Lexicon entry, transliteration and parsing for 437,293 of 437,587 numbered words (99.933%); 6,038 original words have no Strong's number in the source; 2,503 have no stated rendering | Recorded gaps, not errors found |
+| Collated against a printed page | Didache I.1 only: read by eye against page 309 of the 1912 printing on 21 December 2026 (`data/sources.json`, [sources](SOURCES.md)) | Scripture is checked against digital files, not printed pages. Every other text is planned |
+
+### What is shipped and what is planned
+
+- **Shipped**: the 66 books of the BSB with the Greek and Hebrew beneath; Didache I.1 in Lake's 1912 English.
+- **Catalog notices only**: the Catechism of the Catholic Church and Vatican II, under Holy See copyright, with no text.
+- **Planned**: everything else on the shelves, including the deuterocanon, the creeds, councils and confessions, and the Fathers.
+
+### Rights by source and territory
+
+As recorded in `data/sources.json` from the publishers' own statements, 20–25 December 2026. Those pages were not reopened for this check.
+
+| Source | Used for | Rights as recorded | Territory and open questions |
+| --- | --- | --- | --- |
+| Berean Standard Bible | English text, notes, Greek and Hebrew tables | Public domain, dedicated on 30 April 2023 | The dedication names no territory; whether it holds where public-domain dedications are not recognised has not been checked |
+| Westminster Leningrad Codex (via the BSB tables and Open Scriptures) | Hebrew and Aramaic | Text public domain; Open Scriptures tagging CC BY 4.0 | Credit needed for the tagging |
+| Nestle 1904 (biblicalhumanities.org) | Checking the Greek, notes where it differs | CC0 | CC0 has a worldwide fallback licence |
+| STEPBible lexicons and tagged texts | Glosses, Greek definitions, word senses | CC BY 4.0, credit "STEP Bible" with a link | Hebrew definitions left out (permission needed); parsing columns left out (upstream non-commercial or share-alike) |
+| Strong's and BDB (Open Scriptures XML) | Hebrew definitions and senses | Text public domain; markup CC BY 4.0 | Credit needed for the markup |
+| Clear Bible alignments | English for words the tables leave to a neighbour | CC BY 4.0 | Credit needed |
+| OpenBible.info cross-references | Cross-references | CC BY | Licence version not recorded in the ledger |
+| Didache I.1, Kirsopp Lake (1912), via Wikisource | Reading text | US public domain | Stated for the United States only; other territories not checked |
+
