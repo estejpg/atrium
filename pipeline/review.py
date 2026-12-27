@@ -26,12 +26,21 @@ def review(root=ROOT):
         raise SystemExit('Unreviewed Scripture additions')
     library = root / 'data/library'
     allowed = {library / name / 'work.json' for name in NOTICES}
-    if {p for p in library.rglob('*') if p.is_file()} != allowed:
-        raise SystemExit('Unexpected library inputs')
     for path in allowed:
         work = json.loads(path.read_text())
         if work['id'] != path.parent.name or work['editions'] != [] or work.get('links'):
             raise SystemExit('Only catalog notices are allowed')
+    # Editions being prepared stay local (.gitignore) and are never written by the build; none may be published.
+    for path in library.glob('*/work.json'):
+        if path in allowed or path.parent.name == 'sources':
+            continue
+        work = json.loads(path.read_text())
+        if not work['editions'] or any(e.get('status') == 'published' for e in work['editions']):
+            raise SystemExit(f'Only held editions may be prepared: {path.parent.name}')
+        allowed |= {p for p in path.parent.rglob('*') if p.is_file()}
+    allowed |= set((library / 'sources').glob('*.json'))
+    if {p for p in library.rglob('*') if p.is_file()} != allowed:
+        raise SystemExit('Unexpected library inputs')
     if (root / 'data/kept/deuterocanon').exists():
         raise SystemExit('Unexpected witnesses')
 
