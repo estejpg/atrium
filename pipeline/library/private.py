@@ -62,6 +62,11 @@ def drop(work_id, edition_id, kind):
     path.write_text(json.dumps(work, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 
 
+def available():
+    """Whether a private corrections folder is here at all. Without one, no scan check may be recorded."""
+    return (folder() / 'corrections').is_dir()
+
+
 def corrections(work):
     path = folder() / 'corrections' / f'{work}.json'
     if not path.exists():
