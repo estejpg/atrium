@@ -508,6 +508,14 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--text); }
 @media (max-width: 700px) { .two { grid-template-columns: 1fr; } .index a { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 2px 12px; } .index i { display: none; } .index .gl { grid-column: 2; grid-row: 2; color: var(--quiet); } .index .end { grid-column: 3; grid-row: 1; } .lines a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .lines .kw { grid-column: 1 / -1; grid-row: 2; } }
 
 /* API page */
+/* --- the daily reading ------------------------------------------------------ */
+.plan .day { display: flex; gap: 8px; margin-top: 18px; }
+.plan .readings { margin-top: 8px; border-top: 1px solid var(--line); }
+.plan .readings li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 400 var(--t4)/1.3 var(--title); }
+.plan .readings input { width: 20px; height: 20px; accent-color: var(--rubric); flex: none; }
+.plan .readings a { text-decoration: none; } .plan .readings a.quiet { font-size: var(--t2); }
+.plan .readings li.done a:first-of-type { color: var(--quiet); text-decoration: line-through 1px var(--rubric); }
+.plan .colophon { font-size: var(--t1); }
 .prose code, .prose pre { font: 400 11px/1.6 var(--pixel); } .prose h3 code { font-size: 11px; overflow-wrap: anywhere; }
 .prose pre { margin-top: 14px; padding: 16px; overflow-x: auto; border: 1px solid var(--rule); tab-size: 2; }
 .places { margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); font-size: var(--t2); } .places li { display: grid; grid-template-columns: 28px 1fr; padding: 6px 0; border-bottom: 1px solid var(--line); } .places li::before { content: attr(value); font: 400 11px/1.9 var(--pixel); color: var(--rubric); }
