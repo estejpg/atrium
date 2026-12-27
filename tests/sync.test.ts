@@ -62,7 +62,7 @@ describe('mixed versions and accounts', () => {
 		a.live.push(note('ahead', NOW + 2 * DAY));
 		a.state = { cursor: null, known: { ahead: NOW + 2 * DAY } } as unknown as SyncState; // what the old version saved
 		s.now = () => NOW + 1.5 * DAY;
-		a.state = stateFor(a.state, 'reader@example.com');
+		a.state = stateFor(a.state, MemoryBackend.idFor('reader@example.com'));
 		await a.sync(); await b.sync();
 		assert.deepEqual(b.notes(), ['ahead:words']);
 	});
@@ -77,30 +77,30 @@ describe('mixed versions and accounts', () => {
 		const known = a.state.known; // signed out: the state is fresh, so every tombstone is held
 		a.gone = prune(a.gone, now, undefined, (g) => known[g.id] !== g.edited);
 		assert.equal(a.gone.length, 1);
-		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, 'reader@example.com');
+		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, MemoryBackend.idFor('reader@example.com'));
 		await a.sync(); await b.sync();
 		assert.deepEqual(b.notes(), []);
 	});
 	it('signing in to another account copies this device’s marks into it (a decision to make)', async () => {
 		const s = new MemoryServer(), a = new Device(s);
-		await a.backend.sendLink('first@example.com'); a.state = stateFor(a.state, 'first@example.com');
+		await a.backend.sendLink('first@example.com'); a.state = stateFor(a.state, MemoryBackend.idFor('first@example.com'));
 		a.live.push(note('mine', 10)); await a.sync();
-		await a.backend.signOut(); await a.backend.sendLink('second@example.com'); a.state = stateFor(a.state, 'second@example.com');
+		await a.backend.signOut(); await a.backend.sendLink('second@example.com'); a.state = stateFor(a.state, MemoryBackend.idFor('second@example.com'));
 		await a.sync();
-		assert.deepEqual(s.pull('second@example.com', 0, 9).map((r) => r.id), ['mine']);
+		assert.deepEqual(s.pull(MemoryBackend.idFor('second@example.com'), 0, 9).map((r) => r.id), ['mine']);
 	});
 	it('an account deleted and made again: the stale state would have left marks unsent; now they are sent', async () => {
 		const s = new MemoryServer(), a = new Device(s);
-		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, 'reader@example.com');
+		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, MemoryBackend.idFor('reader@example.com'));
 		a.live.push(note('kept', 10)); a.gone.push(tombstone(note('removed', 5), 20)); await a.sync();
-		s.deleteAccount('reader@example.com');
+		s.deleteAccount(MemoryBackend.idFor('reader@example.com'));
 		// a real host gives the new account a new id; the pretend one keys on the address, so use another
 		await a.backend.sendLink('again@example.com');
-		const stale = { ...a.state, account: 'again@example.com' };
+		const stale = { ...a.state, account: MemoryBackend.idFor('again@example.com') };
 		assert.deepEqual(outgoing(a, stale.known), [], 'with the old state nothing would be sent');
-		a.state = stateFor(a.state, 'again@example.com');
+		a.state = stateFor(a.state, MemoryBackend.idFor('again@example.com'));
 		await a.sync();
-		const rows = s.pull('again@example.com', 0, 9).map((r) => r.id + (r.deleted ? '†' : '')).sort();
+		const rows = s.pull(MemoryBackend.idFor('again@example.com'), 0, 9).map((r) => r.id + (r.deleted ? '†' : '')).sort();
 		// the live mark is back, and so is the tombstone the device still held (a decision to make)
 		assert.deepEqual(rows, ['kept', 'removed†']);
 	});

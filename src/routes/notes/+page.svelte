@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
-	import { SYNC } from '#lib/flags.ts';
+	import { SUPPORT, SYNC } from '#lib/flags.ts';
 	import { marks, remove, restore, removeAll, exportJSON, importJSON, hueName, type Mark, type LibMark, type Kind } from '#lib/marks.svelte.ts';
 	import { bySlug, byOrder, cite, href } from '#lib/bible.ts';
 	import { at, byId, pageOf, plain } from '#lib/works.ts';
@@ -114,6 +114,7 @@
 	</div>
 
 	{#if SYNC}{#await import('#lib/ui/SyncPanel.svelte') then Panel}<Panel.default />{/await}{/if}
+	{#if SUPPORT}{#await import('#lib/ui/SupportPanel.svelte') then Panel}<Panel.default />{/await}{/if}
 
 	{#if total}
 		<div class="filters">

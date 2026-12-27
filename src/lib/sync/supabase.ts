@@ -108,6 +108,12 @@ export class SupabaseBackend implements SyncBackend {
 		return { refused: known ? refused : null };
 	}
 
+	async entitlement() {
+		const got = await this.call('/rest/v1/entitlements?select=supporter_until', { token: await this.token() });
+		const until = Array.isArray(got) ? got[0]?.supporter_until : null;
+		return { supporterUntil: typeof until === 'string' ? until : null };
+	}
+
 	/** Rows in the order the server saw them; the cursor is the last one's time and id, so rows stored in one go are not split wrongly between pages. */
 	async pull(cursor: string | null, rewind = false) {
 		const token = await this.token();
