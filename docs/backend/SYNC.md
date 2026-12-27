@@ -60,7 +60,7 @@ What comes back from a server is checked mark by mark exactly as an imported fil
 
 ## Before it goes live
 
-1. Esteban picks the host (Supabase suggested in #7) and creates the project himself.
+1. The maintainer picks the host (Supabase suggested in #7) and creates the project.
 2. Run `sync.sql`. In Supabase's auth settings: allow only the site's address as a redirect, turn on email links, set the email sender (see the email track in the roadmap), and keep the link lifetime short.
 3. Build a preview with `VITE_ATRIUM_SYNC=supabase` and the project's address and public key, and test on two browsers.
 4. Update the privacy note (`docs/legal`, pull request #6): an account stores an email address and the reader's marks, nothing about what was read or searched.
