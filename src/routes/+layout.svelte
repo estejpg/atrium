@@ -14,17 +14,21 @@
 	import { prefs, loadPrefs, applyPrefs, loadPlace } from '#lib/prefs.svelte.ts';
 	import { ui, study, peek, hidePeek } from '#lib/study.svelte.ts';
 	import { loadMarks } from '#lib/marks.svelte.ts';
+	import { renew } from '#lib/offline.ts';
+	import { bySlug } from '#lib/bible.ts';
 
 	let { children } = $props();
 	let ready = $state(false);
 	const reader = $derived(/^\/(bible|read\/\[work\]\/\[page\])/.test(page.route.id ?? '') && !page.error);
 	onMount(() => {
 		loadPrefs(); loadPlace(); loadMarks(); ready = ui.ready = true;
+		// books kept for offline reading are kept again after an update, once the page has settled
+		const later = setTimeout(() => renew((s) => bySlug.get(s)), 4000);
 		const mq = matchMedia('(prefers-color-scheme: dark)');
 		const on = () => applyPrefs();
 		mq.addEventListener('change', on);
 		requestAnimationFrame(() => document.documentElement.classList.add('moving')); // no slide on first paint
-		return () => mq.removeEventListener('change', on);
+		return () => { mq.removeEventListener('change', on); clearTimeout(later); };
 	});
 	$effect(() => { if (ready) applyPrefs(); });
 	afterNavigate(() => (ui.drawer = false));

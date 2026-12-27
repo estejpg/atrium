@@ -21,6 +21,7 @@
 		['api', '/api', async () => {}],
 		['sources', '/sources', async () => {}],
 		['notes', '/notes', async () => {}],
+		['daily reading', '/plan?d=12-26', async () => {}],
 		['not found', '/nowhere', async () => {}],
 		['go-to, recently read', '/', async (d) => { d.querySelector('.intro button').click(); await wait(300); if (!d.querySelector('.recent a[href^="/bible/"]')) checks.push('no recent list was shown'); }],
 		['go-to, local notices', '/', async (d) => { d.querySelector('.intro button').click(); await wait(200); const i = d.querySelector('dialog.palette input'); i.value = 'catechism'; i.dispatchEvent(new d.defaultView.Event('input', { bubbles: true })); await wait(200); if (d.querySelector('.palette a[rel~=external]') || !d.querySelector('.palette a[href="/read/catechism-of-the-catholic-church"]')) checks.push('local notice missing or external link found'); }]
