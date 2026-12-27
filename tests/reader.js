@@ -62,6 +62,8 @@
 	$('.vn[data-v="3"]').click();
 	$('.vn[data-v="5"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true })); await wait(300);
 	ok('Shift-click takes a range', location.hash === '#3-5' && $('.sh p').textContent === 'John 1:3–5', [location.hash, $('.sh p').textContent]);
+	const rep = $('.right .report a') && new URL($('.right .report a').href);
+	ok('the chosen verses can be reported, with the passage filled in', rep?.pathname === '/estejpg/atrium/issues/new' && rep.searchParams.get('template') === 'wrong-word.yml' && rep.searchParams.get('where').includes('/bible/john/1#3-5') && rep.searchParams.get('where').includes('John 1:3–5') && /^3 Through Him/.test(rep.searchParams.get('shows')), rep && [...rep.searchParams].map((p) => p.join('=').slice(0, 60)));
 	ok('cross-references listed', await until(() => $$('.xrefs li').length > 3), $$('.xrefs li').length);
 	const few = $$('.xrefs li').length; $$('.chips button').find((b) => b.textContent === 'Expanded').click(); await wait(200);
 	ok('Expanded shows more', $$('.xrefs li').length > few, [few, $$('.xrefs li').length]);

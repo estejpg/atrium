@@ -9,6 +9,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 - A shared link to a chapter or a page of the library shows a preview in chat apps and social sites: its name and its opening words.
 - Print a chapter, or save it as a PDF, from the study panel: two columns with its notes, your highlights and the initial, black on white in every theme.
 - Share a verse as a picture: Picture in the study panel makes a square card of the chosen verses, with the reference and the edition, and shares or saves it.
+- Report a wrong word from the page: a link beside a chosen verse, a word study or a library passage opens the report form with the passage already filled in.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1
