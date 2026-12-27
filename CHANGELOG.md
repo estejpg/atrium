@@ -11,6 +11,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 - Share a verse as a picture: Picture in the study panel makes a square card of the chosen verses, with the reference and the edition, and shares or saves it.
 - Report a wrong word from the page: a link beside a chosen verse, a word study or a library passage opens the report form with the passage already filled in.
 - A daily reading plan: M'Cheyne's calendar of 1842, four chapters a day with the Bible in a year, linked from the home page, with ticks for what you have read kept on your device.
+- Read without a connection: chapters you read are kept on your device, Keep for offline in the study panel keeps a whole book, and Atrium can be installed as an app.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1
