@@ -4,6 +4,8 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- Choose a word from the keyboard in the English, original and side-by-side views: choose a verse, then Tab or W into its words, the arrow keys to move, and Enter to study one.
+- A chapter that opens with a quotation mark, such as Isaiah 40, now has its initial, with the quotation mark set before it.
 - A shared link to a chapter or a page of the library shows a preview in chat apps and social sites: its name and its opening words.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 

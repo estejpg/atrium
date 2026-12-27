@@ -62,4 +62,4 @@ Two sprites, drawn by `pipeline/sprite.py` as 16-pixel SVG frames and played wit
 ## Limits
 
 - Tested in Chromium only. Safari, Firefox, a real phone and a screen reader have not been tried.
-- In the reading views a word is chosen by pointer. By keyboard, choose the verse and then the word from the list in the study panel.
+- In the reading views the keyboard reaches a word only through its verse: choose the verse, then Tab or <kbd>W</kbd> goes into its words, the arrow keys go from word to word, <kbd>Enter</kbd> studies one and <kbd>Escape</kbd> goes back to the verse number. Only the chosen verse's words are buttons, sharing one tab stop, so that a chapter is not hundreds of buttons to a screen reader. Not yet tried with one.

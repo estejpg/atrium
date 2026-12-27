@@ -25,7 +25,7 @@
 	const view = $derived(book.canon ? 'en' : prefs.view);
 
 	/* --- setting the text -------------------------------------------------- */
-	type Piece = { sp: boolean; pre: string; e: string; post: string; t: Token; note?: number; cap?: string };
+	type Piece = { sp: boolean; pre: string; e: string; post: string; t: Token; note?: number; cap?: string; q?: string };
 	type Line = { k: string; t?: string; x?: Block['x']; runs?: { v: number; n?: 1; first?: boolean; ps: Piece[] }[] };
 	const notes = $derived(ch.notes);
 	const lines: Line[] = $derived.by(() => {
@@ -39,8 +39,9 @@
 				if (!p) return null;
 				const piece: Piece = { sp: spaced(last, p), pre: t[1], e: t[0], post: t[2], t, note: t[10] };
 				last = p;
-				if (!capped && !begun && k.k !== 'title' && r.n && r.v === 1 && !t[1] && /^[A-Z]/.test(t[0])) { capped = true; piece.cap = t[0][0]; piece.e = t[0].slice(1); }
-				if (k.k !== 'title') begun = true; // a chapter that begins with a quotation mark has no initial
+				// A chapter that opens with a quotation mark keeps it, set before the initial in the same colour.
+				if (!capped && !begun && k.k !== 'title' && r.n && r.v === 1 && /^[“‘"']*$/.test(t[1]) && /^[A-Z]/.test(t[0])) { capped = true; piece.cap = t[0][0]; piece.e = t[0].slice(1); piece.q = t[1]; piece.pre = ''; }
+				if (k.k !== 'title') begun = true; // only the chapter's first word can take the initial
 				return piece;
 			}).filter((x) => x) as Piece[] })) };
 		});
@@ -145,21 +146,62 @@
 		if (!el) return;
 		if (el.dataset.note) { openNote(el.dataset.note); return; }
 		if (el.dataset.fn) { const n = +el.dataset.fn; showPeek({ el, label: `Note ${String.fromCharCode(96 + n)} · ${cite(book, ch.c, [notes[n - 1].v])}`, html: notes[n - 1].h }, 0); return; }
-		if (el.dataset.w) {
-			const [v, i] = el.dataset.w.split('.').map(Number);
-			const t = (byVerse.tv.get(v) ?? [])[i];
-			if (!t?.[3]) return;
-			if (study.word && study.word.at.v === v && study.word.at.o === t[7] && study.word.at.c === ch.c) { study.word = null; return; }
-			study.verses = [v];
-			pickWord(t, book.slug, ch.c, v, ch.p);
-			return;
-		}
+		if (el.dataset.w) { chooseWord(el.dataset.w); return; }
 		e.preventDefault();
 		pickVerse(+el.dataset.v!, e);
+	}
+	/** Studies the word a `data-w` names, or lets it go if it is the one being studied. */
+	function chooseWord(w: string) {
+		const [v, i] = w.split('.').map(Number);
+		const t = (byVerse.tv.get(v) ?? [])[i];
+		if (!t?.[3]) return;
+		if (study.word && study.word.at.v === v && study.word.at.o === t[7] && study.word.at.c === ch.c) { study.word = null; return; }
+		study.verses = [v];
+		pickWord(t, book.slug, ch.c, v, ch.p);
 	}
 	const wi = (v: number, t: Token) => `${v}.${(byVerse.tv.get(v) ?? []).indexOf(t)}`;
 	const isWord = (v: number, t: Token) => !!study.word && study.word.at.slug === book.slug && study.word.at.c === ch.c && study.word.at.v === v && study.word.at.o === t[7];
 	const kin = (t: Token) => !!study.word?.s && t[6] === study.word.s;
+
+	/* --- words from the keyboard ---------------------------------------------- */
+	// The words of the one chosen verse become buttons that share a single tab stop: Tab or W goes into them,
+	// the arrow keys go from word to word, Enter or Space studies one, and Escape goes back to the verse number.
+	// Only that verse's words, so that a chapter does not become hundreds of buttons to a screen reader.
+	// The interlinear views need none of this: there every word is a button already.
+	const live = $derived(study.verses.length === 1 && !book.canon && !byWord ? study.verses[0] : 0);
+	let rove = $state('');
+	/** The words of a verse that this view sets in its main text, in the order they are set. */
+	const shown = (v: number) => { const ts = byVerse.tv.get(v) ?? []; return view === 'or' ? inOriginal(ts) : ts.filter((t) => t[3] && english(t)); };
+	/** The one word of the chosen verse that Tab lands on: the last one moved to, else the one being studied, else the first. */
+	const stop = $derived.by(() => {
+		if (!live) return '';
+		const keys = shown(live).map((t) => wi(live, t)), w = study.word?.at;
+		const cur = w && w.slug === book.slug && w.c === ch.c && w.v === live ? (byVerse.tv.get(live) ?? []).find((t) => t[7] === w.o) : undefined;
+		return [rove, cur ? wi(live, cur) : ''].find((k) => k && keys.includes(k)) ?? keys[0] ?? '';
+	});
+	/** `side` is false for the original beside the English: reached by the arrows, not by Tab. */
+	const keyed = (v: number, t: Token, side = true) => (v === live ? { role: 'button' as const, tabindex: side && wi(v, t) === stop ? 0 : -1, 'aria-pressed': isWord(v, t) } : {});
+	function focusWords() {
+		const v = study.verses.length === 1 ? study.verses[0] : 0;
+		if (v) leaf?.querySelector<HTMLElement>(byWord ? `.st[data-w^="${v}."]` : '.w[role="button"][tabindex="0"]')?.focus();
+	}
+	/** Keys pressed on a word of the chosen verse. Returns false for a key the page should hear instead. */
+	function wordKeys(e: KeyboardEvent, el: HTMLElement) {
+		const k = e.key, all = [...(leaf?.querySelectorAll<HTMLElement>('.w[role="button"]') ?? [])], i = all.indexOf(el);
+		let to: HTMLElement | undefined;
+		if (k === 'Enter' || k === ' ') { e.preventDefault(); chooseWord(el.dataset.w!); return true; }
+		if (k === 'ArrowRight' || k === 'ArrowLeft') to = all[i + ((k === 'ArrowRight') !== (getComputedStyle(el).direction === 'rtl') ? 1 : -1)];
+		else if (k === 'Home') to = all[0];
+		else if (k === 'End') to = all.at(-1);
+		else if (k === 'Escape') {
+			const n = document.getElementById(`v${live}`);
+			if (!n?.matches('a,button')) return false; // with verse numbers hidden, Escape lets the verse go as usual
+			e.preventDefault(); study.word = null; n.focus(); return true;
+		} else return false;
+		e.preventDefault(); // at the first or last word, the arrows stay in the verse and do not turn the page
+		if (to) { rove = to.dataset.w!; to.focus(); }
+		return true;
+	}
 
 	/* --- pages ------------------------------------------------------------- */
 	let wideEnough = $state(true);
@@ -278,6 +320,7 @@
 		const t = e.target as HTMLElement;
 		if (e.defaultPrevented || t.closest?.('input,textarea,select,[contenteditable],dialog') || e.altKey) return;
 		if (e.metaKey || e.ctrlKey) return;
+		if (t.matches?.('.w[role="button"]') && wordKeys(e, t)) return;
 		const k = e.key;
 		if (k === ' ' && t.closest?.('button,a,summary')) return; // Space presses what has the focus
 		if (k === (back ? 'ArrowLeft' : 'ArrowRight') || k === 'PageDown' || (k === ' ' && paged && !e.shiftKey)) { e.preventDefault(); step(1, true); }
@@ -285,7 +328,9 @@
 		else if (k === 'j' || k === 'k') {
 			const cur = study.verses.at(k === 'j' ? -1 : 0) ?? 0, v = Math.max(1, Math.min(ch.n, cur + (k === 'j' ? 1 : -1)));
 			pickVerse(v); reveal(document.getElementById(`v${v}`));
-		} else if (k >= '1' && k <= '5' && !book.canon) setView(views[+k - 1][0]);
+			if (t.matches?.('.w[role="button"]')) tick().then(focusWords); // keep the focus in the words, now the next verse's
+		} else if (k === 'w' && study.verses.length === 1) { e.preventDefault(); focusWords(); }
+		else if (k >= '1' && k <= '5' && !book.canon) setView(views[+k - 1][0]);
 		else if ((k === 'b' || k === 'n') && study.verses.length) {
 			const w = cite(book, ch.c, study.verses);
 			if (k === 'b') say(toggleBookmark(book.slug, ch.c, study.verses) ? `${w} bookmarked` : `Bookmark on ${w} removed`);
@@ -358,7 +403,7 @@
 		<Prefs {canPage} {paged} />
 	</div>
 
-	<!-- One warning is left showing on purpose: the words here (.w) open their study by pointer only. By keyboard it opens from the interlinear, where each word is a button. -->
+	<!-- The click here is for the pointer. By keyboard, a verse number is a link, and the words of the chosen verse are buttons that take the arrow keys (see wordKeys). -->
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div class="leaf" dir={back ? 'rtl' : undefined} bind:this={leaf} onclick={onText} onmouseover={(e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-fn]'); if (el) { const n = +el.dataset.fn!; showPeek({ el, label: `Note ${String.fromCharCode(96 + n)}`, html: notes[n - 1].h }); } }} onmouseout={(e) => (e.target as HTMLElement).closest('[data-fn]') && hidePeek()} onfocusout={(e) => leavePeek(e.target)}
 		onfocusin={(e) => { if (paged && (e.target as HTMLElement).matches(':focus-visible')) turn(pageOf(e.target as Element), true); }}
@@ -371,7 +416,7 @@
 					{#each lines as k, ki}
 						{#if !k.runs}{@render heading(k)}
 						{:else}
-							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{(p.sp && pi ? ' ' : '') + p.pre}{#if p.cap}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
+							<p class="b {k.k}">{#each k.runs as r, ri}{#if ri && r.ps[0]?.sp}{' '}{/if}{#if r.n && !(capped && r.v === 1 && r.ps[0]?.cap)}{@render number(r.v)}{/if}<span class={['vs', { sel: study.verses.includes(r.v) }, hl(r.v)]} data-vs={r.v}>{#each r.ps as p, pi}{(p.sp && pi ? ' ' : '') + p.pre}{#if p.cap}{#if p.q}<span class="ini-q">{p.q}</span>{/if}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" aria-current={study.verses.includes(1) ? 'true' : undefined} style="--m:url({initial(p.cap)})" tabindex="0"><span>{p.cap}</span></button>{/if}{#if p.t[3]}<span class={['w', { cur: isWord(r.v, p.t), kin: kin(p.t) }]} data-w={wi(r.v, p.t)} {...keyed(r.v, p.t)}>{p.e}</span>{:else}{p.e}{/if}{p.post}{#if p.note && prefs.notes}<button class="fn" data-fn={p.note} aria-label="Note {String.fromCharCode(96 + p.note)}">{String.fromCharCode(96 + p.note)}</button>{/if}{/each}</span>{#if lastRun.get(r.v) === `${ki}.${ri}`}{@render noted(r.v)}{/if}{/each}</p>
 						{/if}
 					{/each}
 				</div>
@@ -380,7 +425,7 @@
 					{#each byVerse.blocks as k}
 						{#if !k.vs}{#if k.k === 'h' && prefs.headings}<h2 class="hd" lang="en" dir="ltr">{k.t}</h2>{/if}
 						{:else}
-							<p class="b {k.k}">{#each k.vs as v}{#if v === 1 && lang === 'grc'}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" style="--m:url({initial(greekCap)})" tabindex="0"><span>{greekCap}</span></button>{:else}{@render number(v)}{/if}<span class={['vs', { sel: study.verses.includes(v) }, hl(v)]}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)}>{v === 1 && !i && lang === 'grc' ? strip(t[3]).normalize('NFD').replace(/^.\p{M}*/u, '').normalize('NFC') : strip(t[3])}</span>{/each}</span>{@render noted(v)}{' '}{/each}</p>
+							<p class="b {k.k}">{#each k.vs as v}{#if v === 1 && lang === 'grc'}{@render ribbon()}<button class="ini" data-v="1" id="v1" aria-label="Verse 1{said(1)}" aria-current={study.verses.includes(1) ? 'true' : undefined} style="--m:url({initial(greekCap)})" tabindex="0"><span>{greekCap}</span></button>{:else}{@render number(v)}{/if}<span class={['vs', { sel: study.verses.includes(v) }, hl(v)]}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)} {...keyed(v, t)}>{v === 1 && !i && lang === 'grc' ? strip(t[3]).normalize('NFD').replace(/^.\p{M}*/u, '').normalize('NFC') : strip(t[3])}</span>{/each}</span>{@render noted(v)}{' '}{/each}</p>
 						{/if}
 					{/each}
 				</div>
@@ -391,8 +436,8 @@
 						{:else}
 							{#each k.vs as v}
 								<div class={['prow', { sel: study.verses.includes(v) }, hl(v)]}>
-									<p lang="en">{@render number(v)}{#each engOf(v) as x}{x.sp ? ' ' : ''}{x.t[1]}{#if x.t[3]}<span class={['w', { cur: isWord(v, x.t), kin: kin(x.t) }]} data-w={wi(v, x.t)}>{x.t[0]}</span>{:else}{x.t[0]}{/if}{x.t[2]}{#if x.t[10] && prefs.notes}<button class="fn" data-fn={x.t[10]} aria-label="Note {String.fromCharCode(96 + x.t[10])}">{String.fromCharCode(96 + x.t[10])}</button>{/if}{/each}{@render noted(v)}</p>
-									<p class="orig" lang={htmlLang(lang)} dir={rtl ? 'rtl' : 'ltr'}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)}>{strip(t[3])}</span>{/each}</p>
+									<p lang="en">{@render number(v)}{#each engOf(v) as x}{x.sp ? ' ' : ''}{x.t[1]}{#if x.t[3]}<span class={['w', { cur: isWord(v, x.t), kin: kin(x.t) }]} data-w={wi(v, x.t)} {...keyed(v, x.t)}>{x.t[0]}</span>{:else}{x.t[0]}{/if}{x.t[2]}{#if x.t[10] && prefs.notes}<button class="fn" data-fn={x.t[10]} aria-label="Note {String.fromCharCode(96 + x.t[10])}">{String.fromCharCode(96 + x.t[10])}</button>{/if}{/each}{@render noted(v)}</p>
+									<p class="orig" lang={htmlLang(lang)} dir={rtl ? 'rtl' : 'ltr'}>{#each inOriginal(byVerse.tv.get(v) ?? []) as t, i (i)}{i && !joined(v, i) ? ' ' : ''}<span class={['w', { cur: isWord(v, t), kin: kin(t) }]} data-w={wi(v, t)} {...keyed(v, t, false)}>{strip(t[3])}</span>{/each}</p>
 								</div>
 							{/each}
 						{/if}
