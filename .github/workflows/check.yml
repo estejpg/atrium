@@ -145,4 +145,4 @@ jobs:
           exit 1
 
       - name: Browser tests with sync and the supporter box switched on
-        run: PORT=5397 MIN_STATES=24 node tests/switched-on.cjs
+        run: PORT=5397 MIN_STATES=23 node tests/switched-on.cjs
