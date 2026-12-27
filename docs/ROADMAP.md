@@ -2,7 +2,7 @@
 
 What to do next across the whole project, and in what order. [The plan](PLAN.md) keeps the acceptance criteria for each engineering phase; this page decides priorities across product, texts, technical health, adoption, outreach and money. Drafts for outreach and marketing are kept outside the repository.
 
-Reviewed 26 December 2026. Update it when a priority moves, and at least once a week.
+Reviewed 27 December 2026. Update it when a priority moves, and at least once a week.
 
 ## Where Atrium stands
 
@@ -10,7 +10,7 @@ Reviewed 26 December 2026. Update it when a priority moves, and at least once a 
 - **Beyond Scripture there is one section**: Didache I.1 (Lake, 1912), and two catalog notices (Vatican II, the Catechism) with no text, because both are under Holy See copyright.
 - **Two lines of code**: `main` is what deploys to the Vercel preview. `integration/atrium-reader` is `main` plus one large review commit (word pages, collection shelves, the API page, the new type and design system, catalog contracts). Vercel deployments are off for it, and `pipeline/review.py` refuses to build it on Vercel.
 - **Not public on purpose**: every page says `noindex`, and `static/llms.txt` calls the build a private review copy.
-- **No automatic checks** until [#2](https://github.com/estejpg/atrium/pull/2): the tests need the 137 MB source fetch, so nothing ran them unless someone did by hand.
+- **Automatic checks on the review line, not yet on `main`** (as of 27 December 2026): the Check workflow from [#2](https://github.com/estejpg/atrium/pull/2) runs the data build, tests, type check and site build on every push to `integration/atrium-reader` and on pull requests against it; its first run there passed. `main` does not carry it yet. The browser and accessibility tests come with [#8](https://github.com/estejpg/atrium/pull/8).
 - **Tested in Chromium only**, at emulated sizes. No real phone, tablet, Safari, Firefox or screen reader yet.
 - **No licence for the code** in the repository, so nobody else has permission to copy, change or redistribute it, and contributions have no stated terms.
 
@@ -32,7 +32,7 @@ Ordered by what unblocks the most. Each track below says what it means for Atriu
 | # | Now (two to four weeks) | Track | Why first |
 | --- | --- | --- | --- |
 | 1 | Review and merge `integration/atrium-reader` into `main` | Shipping | Every other change builds on one line. *Maintainer's decision* |
-| 2 | Automatic checks on every pull request ([#2](https://github.com/estejpg/atrium/pull/2)), then browser tests | Shipping | Nothing ran the tests before |
+| 2 | Browser and accessibility tests in the checks ([#8](https://github.com/estejpg/atrium/pull/8)); the checks themselves are on the review line ([#2](https://github.com/estejpg/atrium/pull/2)) | Shipping | The reader's behaviour and accessibility are checked only by hand until then |
 | 3 | A licence for the code, and the privacy note and terms | Legal | Nobody may reuse or contribute without a licence. *Maintainer's decision* |
 | 4 | Report-a-word and propose-a-text forms, and an editorial checklist on every pull request | Editorial workflow | Readers will find errors; each needs a path back to the page scan |
 | 5 | Public alpha criteria met (below) | Marketing and launch | The one gate between a private review and real readers |
@@ -64,7 +64,7 @@ Owned by the separate texts work ([content plan, #4](https://github.com/estejpg/
 
 How a change gets from a branch to readers, safely. *Done*: Vercel builds from a clean checkout; the integration branch cannot deploy by accident. Release process proposed in [#8](https://github.com/estejpg/atrium/pull/8).
 
-- **Now**: checks on every pull request ([#2](https://github.com/estejpg/atrium/pull/2)); browser tests and accessibility checks in the same run; a written release checklist and a changelog.
+- **Now**: browser tests and accessibility checks in the same run as the checks from [#2](https://github.com/estejpg/atrium/pull/2), which are on the review line; a written release checklist and a changelog ([#8](https://github.com/estejpg/atrium/pull/8)).
 - **Next**: preview deployments for pull requests, with `noindex` kept on them after launch; a performance budget (size and time of the first page and of a chapter) checked in the run; dependency updates proposed automatically.
 - **Later**: an offline copy as a downloadable bundle for places with poor connections.
 
@@ -167,7 +167,7 @@ Without it, nobody knows whether outreach works.
 
 ## What these statements rest on
 
-Checked on 27 December 2026 against the repository's own records. Figures are from the latest data build (`docs/verification.json`, written by `pipeline/verify.py` on every data build, which the Check run repeats).
+Checked on 27 December 2026 against the repository's own records. Figures are from the latest data build (`docs/verification.json`, written by `pipeline/verify.py` on every data build, which the Check run repeats on the review line).
 
 ### Verification scope
 
@@ -200,4 +200,3 @@ As recorded in `data/sources.json` from the publishers' own statements, 20–25 
 | Clear Bible alignments | English for words the tables leave to a neighbour | CC BY 4.0 | Credit needed |
 | OpenBible.info cross-references | Cross-references | CC BY | Licence version not recorded in the ledger |
 | Didache I.1, Kirsopp Lake (1912), via Wikisource | Reading text | US public domain | Stated for the United States only; other territories not checked |
-
