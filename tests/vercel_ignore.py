@@ -13,9 +13,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'pipeline' / 'vercel_ignore.py'
-GATE_KEYS = ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')
+GATE_KEYS = ('VERCEL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'ATRIUM_PUBLIC')
 REFUSAL = 'Source review only. Distribution is awaiting editorial clearance.'
 SKIP, BUILD = 0, 1
+PREVIEW = {'VERCEL': '1', 'VERCEL_ENV': 'preview'}
+REFUSED = ({'VERCEL': '1'}, {'VERCEL_ENV': 'production'}, {'ATRIUM_PUBLIC': '1'},
+           {**PREVIEW, 'ATRIUM_PUBLIC': '1'}, {**PREVIEW, 'VERCEL_TARGET_ENV': 'staging'})
 
 
 def clean_env(extra=None):
@@ -60,13 +63,21 @@ class VercelIgnore(unittest.TestCase):
         self.assertNotEqual(run_script(self.tmp, env, 'review.py').returncode, 0)
 
     def test_real_guard_skips_under_every_distribution_env(self):
-        for extra in ({'VERCEL': '1'}, {'VERCEL_ENV': 'preview'}, {'VERCEL_ENV': 'production'}, {'ATRIUM_PUBLIC': '1'}):
+        for extra in REFUSED:
             with self.subTest(extra=extra):
                 result = run_script(ROOT, clean_env(extra))
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_real_guard_builds_a_review_preview(self):
+        for extra in (PREVIEW, {**PREVIEW, 'VERCEL_TARGET_ENV': 'preview'}):
+            with self.subTest(extra=extra):
+                guard = subprocess.run([sys.executable, '-B', 'pipeline/review.py'], cwd=ROOT,
+                                       env=clean_env(extra), capture_output=True)
+                self.assertEqual(guard.returncode, 0, guard.stderr)
+                self.assertEqual(run_script(ROOT, clean_env(extra)).returncode, BUILD)
+
     def test_review_py_itself_still_refuses_distribution(self):
-        for extra in ({'VERCEL': '1'}, {'VERCEL_ENV': 'preview'}, {'ATRIUM_PUBLIC': '1'}):
+        for extra in REFUSED:
             result = subprocess.run([sys.executable, '-B', 'pipeline/review.py'], cwd=ROOT,
                                     env=clean_env(extra), capture_output=True)
             self.assertNotEqual(result.returncode, 0)
@@ -85,7 +96,7 @@ class VercelIgnore(unittest.TestCase):
             'undefined name on the refusal line': (f"SystemExit('{REFUSAL}')", f"SystemExitt('{REFUSAL}')"),
         }
         for label, (old, new) in breaks.items():
-            for extra in ({'VERCEL': '1'}, {'VERCEL_ENV': 'preview'}, {'VERCEL_ENV': 'production'}):
+            for extra in ({'VERCEL': '1'}, {'VERCEL_ENV': 'production'}):
                 with self.subTest(label, extra=extra):
                     self.real_review(old, new)
                     env = clean_env(extra)
@@ -128,10 +139,13 @@ class VercelIgnore(unittest.TestCase):
                 # Off Vercel the real guard names the violation. On Vercel it refuses first, so the
                 # build is skipped and the violation goes unreported: a skip must not claim otherwise.
                 self.assertIn(message, run_script(self.tmp, clean_env(), 'review.py').stderr)
-                skipped = run_script(self.tmp, clean_env({'VERCEL': '1', 'VERCEL_ENV': 'preview'}))
+                skipped = run_script(self.tmp, clean_env({'VERCEL': '1', 'VERCEL_ENV': 'production'}))
                 self.assertEqual(skipped.returncode, SKIP)
                 self.assertIn('Content was not checked', skipped.stdout)
                 self.assertNotIn(message, skipped.stdout + skipped.stderr)
+                # A review Preview is built, so the guard that predata runs names the violation.
+                self.assertEqual(run_script(self.tmp, clean_env(PREVIEW)).returncode, BUILD)
+                self.assertIn(message, run_script(self.tmp, clean_env(PREVIEW), 'review.py').stderr)
 
     def test_a_build_that_continues_still_runs_the_guard(self):
         scripts = json.loads((ROOT / 'package.json').read_text())['scripts']
@@ -157,7 +171,7 @@ class VercelIgnore(unittest.TestCase):
         cmd = config['ignoreCommand']
         self.assertEqual(cmd, 'python3 -B pipeline/vercel_ignore.py')
         self.assertLessEqual(len(cmd), 256)
-        result = subprocess.run(cmd.split(), cwd=ROOT, env=clean_env({'VERCEL_ENV': 'preview'}),
+        result = subprocess.run(cmd.split(), cwd=ROOT, env=clean_env({'VERCEL_ENV': 'production'}),
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
