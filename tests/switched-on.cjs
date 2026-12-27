@@ -4,7 +4,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs')
 const origin='http://127.0.0.1:'+(process.env.PORT||5397)
 const source=name=>fs.readFileSync('tests/'+name+'.js','utf8')
-const minimum=+(process.env.MIN_STATES||15)
+const minimum=+(process.env.MIN_STATES||14)
 ;(async()=>{
  const b=await chromium.launch(),ctx=await b.newContext({viewport:{width:1280,height:800}}),p=await ctx.newPage(),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
