@@ -1,0 +1,45 @@
+name: Report a wrong word
+description: Something on a page differs from the printed edition, or reads wrongly
+title: "Wrong word: "
+labels: ["text-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every text in Atrium should match its printed edition word for word, so a report like this is checked against the page scan named on the Sources page.
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The page's address, or the passage (for example John 1:5, or Didache I.1)
+      placeholder: https://…/bible/john/1#5
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: Which text
+      options:
+        - English
+        - Hebrew or Aramaic
+        - Greek
+        - Interlinear gloss, parsing or Strong's number
+        - Word study or lexicon entry
+        - Cross-reference
+        - A text beyond Scripture
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What Atrium shows
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What it should be, and where you saw that
+      description: The edition and page if you have it. A photo or link to a printed copy helps most
+    validations:
+      required: true

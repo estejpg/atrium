@@ -161,7 +161,7 @@
 					{#each near as m (m.id)}<li><a class="plain" href={href(m.slug, m.c, m.vs[0], m.vs.at(-1))}>Note on {cite(book, m.c, m.vs)}</a><p>{m.note}</p></li>{/each}
 				</ul>
 			{/if}
-			<p class="quiet hint">Shift-click a verse number to select a range. <kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
+			<p class="quiet hint">Shift-click a verse number to select a range. {#if vs.length === 1 && !book.canon}<kbd>W</kbd> goes to its words, where the arrow keys move and <kbd>Enter</kbd> studies one. {/if}<kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
 		</div>
 		{#if words.length && !book.canon}
 			<section>

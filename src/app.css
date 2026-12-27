@@ -138,6 +138,8 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .b.q1:has(> .vs > .ini) { padding-inline-start: 0; text-indent: 0; }
 .b.q1:has(> .vs > .ini) + .b.q2 { padding-inline-start: calc(100px + 3.2em); }
 .b.q1:has(> .vs > .ini) + .b.q1, .b.q1:has(> .vs > .ini) + .b.q2 + .b.q1 { padding-inline-start: calc(100px + 1.6em); margin-top: 0; }
+.b.q1:has(> .vs > .ini-q) + .b.q2 { padding-inline-start: calc(124px + 3.2em); }
+.b.q1:has(> .vs > .ini-q) + .b.q1, .b.q1:has(> .vs > .ini-q) + .b.q2 + .b.q1 { padding-inline-start: calc(124px + 1.6em); }
 .b.selah { text-align: end; font-style: italic; color: var(--quiet); }
 .b.inscription { text-align: center; font-variant-caps: small-caps; margin: .6em 0; }
 [dir='rtl'] > .chead, [dir='rtl'] .hd, [dir='rtl'] > .colophon { text-align: right; }
@@ -154,6 +156,8 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .fn { font: italic .66em/1 var(--serif); color: var(--quiet); padding: 3px 2px; cursor: help; vertical-align: .5em; }
 .ini { float: left; position: relative; width: 88px; height: 88px; margin: calc((3 * var(--size) * var(--lead) - 88px) / 2) 12px 0 0; background: var(--rubric); -webkit-mask: var(--m) center / 88px 88px no-repeat; mask: var(--m) center / 88px 88px no-repeat; text-indent: 0; shape-margin: 4px; }
 .ini span { position: absolute; opacity: 0; }
+/* The quotation mark that opens a chapter, before its initial: as wide as the indents below allow for (24px). */
+.ini-q { float: left; width: 24px; margin: calc((3 * var(--size) * var(--lead) - 88px) / 2) 0 0; font-size: 48px; line-height: .9; text-align: end; color: var(--rubric); }
 .fns { margin-top: calc(var(--size) * 1.4); font: calc(var(--size) * .82)/1.5 var(--read); border-top: 1px solid var(--line); break-inside: auto; }
 .fns li { break-inside: avoid; margin-bottom: 2px; }
 .fnl { color: var(--rubric); font-style: italic; }
