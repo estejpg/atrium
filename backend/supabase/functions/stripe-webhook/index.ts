@@ -15,15 +15,17 @@ Deno.serve(async (req) => {
 	if (req.method !== 'POST') return new Response('POST only', { status: 405 });
 	const body = await req.text();
 	if (!(await verifySignature(body, req.headers.get('stripe-signature'), secret))) return new Response('bad signature', { status: 400 });
-	const c = change(JSON.parse(body), { live });
-	let error = null;
-	if (c.do === 'link') ({ error } = await db.rpc('entitlement_link', { p_user: c.user, p_customer: c.customer, p_until: c.until }));
-	else if (c.do === 'extend') {
-		const { data, error: e } = await db.rpc('entitlement_extend', { p_customer: c.customer, p_until: c.until, p_subscription: c.subscription });
-		error = e;
-		// the invoice can arrive before the checkout that links the customer: let Stripe retry later
-		if (!e && data === false) return new Response('customer not linked yet', { status: 409 });
-	} else if (c.do === 'end') ({ error } = await db.rpc('entitlement_end', { p_customer: c.customer, p_at: c.at, p_subscription: c.subscription }));
+	let event: unknown;
+	try { event = JSON.parse(body); } catch { return new Response('not JSON', { status: 400 }); }
+	const c = change(event, { live });
+	if (c.do === 'ignore') return Response.json({ ok: true, did: 'ignore', why: c.why });
+	// each function skips an event id it has already stored, and stores the id only with its change
+	let error = null, stored: unknown = true;
+	if (c.do === 'link') ({ error } = await db.rpc('entitlement_link', { p_event: c.event, p_user: c.user, p_customer: c.customer, p_source: c.grant?.source ?? null, p_kind: c.grant?.kind ?? null, p_until: c.grant?.until ?? null }));
+	else if (c.do === 'extend') ({ data: stored, error } = await db.rpc('entitlement_extend', { p_event: c.event, p_customer: c.customer, p_source: c.source, p_until: c.until }));
+	else ({ data: stored, error } = await db.rpc('entitlement_end', { p_event: c.event, p_customer: c.customer, p_source: c.source, p_at: c.at }));
+	// an invoice or a cancellation can arrive before the checkout that links the customer: let Stripe retry
+	if (!error && stored === false) return new Response('customer not linked yet', { status: 409 });
 	if (error) return new Response('could not store', { status: 500 });
 	return Response.json({ ok: true, did: c.do });
 });

@@ -8,14 +8,20 @@ This is step 3 of the order of work in the back-end design (`docs/backend/ARCHIT
 
 1. On the notes page, a signed-in reader presses **Become a supporter**. It opens a Stripe **Payment Link** with `client_reference_id` set to their account id and their email filled in. Starting a payment needs no server, and Atrium never sees a card.
 2. Stripe takes the payment and sends the reader back to `/notes?supported=1`, which thanks them and checks their status a few seconds later.
-3. Stripe calls the webhook (`backend/supabase/functions/stripe-webhook`). It refuses any call without Stripe's signature, then:
+3. Stripe calls the webhook (`backend/supabase/functions/stripe-webhook`). It refuses any call without Stripe's signature, skips an event id it has already stored, then records one **grant** per payment:
 
 | Event | What changes |
 | --- | --- |
-| `checkout.session.completed` | Links the account to the Stripe customer. A one-time payment makes the reader a supporter for 365 days. |
-| `invoice.paid` | Supporter until the end of the paid period, plus 3 days' grace for a late renewal. If the checkout hasn't linked the customer yet, it answers 409 so Stripe retries later. |
-| `customer.subscription.deleted` | Supporter status ends when the subscription ended, but only if it is the subscription that paid for the current period. Stripe can deliver events late or more than once, so an old subscription's cancellation doesn't end a newer one. |
+| `checkout.session.completed` | Links the account to the Stripe customer. A one-time payment is a grant of 365 days from the checkout's own time, so handling the same event again, however late, gives the same date. A subscription checkout names its subscription. |
+| `invoice.paid` | That subscription's grant runs to the end of the paid period, plus 3 days' grace for a late renewal. If no account has the customer yet, it answers 409 so Stripe retries later. |
+| `customer.subscription.deleted` | That subscription's grant ends when the subscription ended. Nothing delivered later for it, such as an old invoice sent again, can carry it past that, and other grants (a one-time payment, a newer subscription) are untouched. |
 | anything else, or any live-mode event | Ignored. |
+
+The reader is a supporter until the latest end of their grants.
+
+**Event order.** Stripe can deliver an event more than once, late (it retries for up to three days), and in any order. Each grant only ever takes a later paid date or an earlier end, and every date comes from the event, never from when it is handled. So the same events give the same result in any order and any number of times: the tests run all 5,040 orders of seven events, each with repeats. Skipping a stored event id is a second guard, not the one the result depends on.
+
+**Policy this assumes (for Esteban to confirm):** a one-time payment counts for 365 days from the payment; a subscription counts to the end of each paid period plus 3 days; a cancellation ends only that subscription, at the time Stripe says it ended; refunds and disputes change nothing yet.
 
 4. The page reads `entitlements.supporter_until` for the signed-in account and shows the date. Readers can only read their own row; only the webhook (with the service key) writes it.
 
@@ -40,7 +46,7 @@ To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VIT
 | `src/lib/ui/SupportPanel.svelte` | The box on the notes page. |
 | `backend/supabase/functions/_shared/stripe.ts` | Signature check (HMAC-SHA256, 5-minute tolerance, constant-time compare) and what each event changes. No network, so it runs in the tests. |
 | `backend/supabase/functions/stripe-webhook/index.ts` | The edge function: a stub that wires the above to three database functions. Not deployed. |
-| `docs/backend/support.sql` | `entitlements` and the three functions the webhook calls. |
+| `docs/backend/support.sql` | `entitlements`, one grant per payment, the event ids already handled, and the functions the webhook calls. |
 | `tests/support.test.ts` | The switch, the link, signatures (wrong, old, changed body, several), every event, sequences of events run through `apply()` (the same rules as the SQL: renewals, cancellation, a late cancellation after resubscribing, a late old invoice, repeats, an invoice before its checkout), and reading status through a back-end. |
 | `tests/support-on.js` | In a browser (the `switched-on` CI job): the box, the test-mode notice, the link with and without an account, the date after a pretend payment, and a lapsed date no longer counting. |
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 /* The supporter checkout and the Stripe webhook's rules, in test mode. No network, no keys.
    Run with:  node --test tests/support.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
-import { apply, change, signForTest, verifySignature, GRACE_DAYS, ONE_TIME_DAYS, type Entitlement } from '../backend/supabase/functions/_shared/stripe.ts';
+import { apply, change, signForTest, supporterUntil, verifySignature, GRACE_DAYS, ONE_TIME_DAYS, type Entitlement } from '../backend/supabase/functions/_shared/stripe.ts';
 import { checkoutUrl, supporting } from '../src/lib/support/checkout.ts';
 import { supportMode } from '../src/lib/flags.ts';
 import { MemoryBackend, MemoryServer } from '../src/lib/sync/memory.ts';
@@ -62,39 +62,41 @@ describe('webhook signature', () => {
 });
 
 describe('webhook events', () => {
-	const now = Date.parse('2026-12-26T00:00:00Z');
-	const ev = (type: string, object: object, livemode = false) => ({ type, livemode, data: { object } });
-	it('a completed subscription checkout links the account to the customer', () => {
-		assert.deepEqual(change(ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', mode: 'subscription', payment_status: 'paid' }), { now }),
-			{ do: 'link', user: USER, customer: 'cus_1', until: null });
+	const t = Date.parse('2026-12-26T00:00:00Z') / 1000;
+	const ev = (type: string, object: object, more: object = {}) => ({ id: 'evt_1', type, created: t, livemode: false, data: { object }, ...more });
+	it('a completed subscription checkout links the account and names the subscription', () => {
+		assert.deepEqual(change(ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' })),
+			{ do: 'link', event: 'evt_1', user: USER, customer: 'cus_1', grant: { source: 'sub_1', kind: 'subscription', until: null, ended: null } });
 	});
-	it('a one-time payment makes a supporter for a year', () => {
-		const c = change(ev('checkout.session.completed', { client_reference_id: USER, customer: null, mode: 'payment', payment_status: 'paid' }), { now });
-		assert.deepEqual(c, { do: 'link', user: USER, customer: null, until: new Date(now + ONE_TIME_DAYS * DAY).toISOString() });
+	it('a one-time payment is a year from the checkout’s own time, not from when it is handled', () => {
+		const c = change(ev('checkout.session.completed', { id: 'cs_1', created: t - 3600, client_reference_id: USER, customer: null, mode: 'payment', payment_status: 'paid' }));
+		assert.deepEqual(c, { do: 'link', event: 'evt_1', user: USER, customer: null, grant: { source: 'cs_1', kind: 'one_time', until: new Date((t - 3600) * 1000 + ONE_TIME_DAYS * DAY).toISOString(), ended: null } });
 	});
 	it('a checkout with no account, or not paid, changes nothing', () => {
 		assert.equal(change(ev('checkout.session.completed', { mode: 'payment', payment_status: 'paid' })).do, 'ignore');
 		assert.equal(change(ev('checkout.session.completed', { client_reference_id: 'not-a-uuid', payment_status: 'paid' })).do, 'ignore');
 		assert.equal(change(ev('checkout.session.completed', { client_reference_id: USER, payment_status: 'unpaid' })).do, 'ignore');
 	});
-	it('a paid invoice extends to the end of its period, with grace', () => {
+	it('a paid invoice extends its subscription to the end of the period, with grace', () => {
 		const end = Date.parse('2027-01-26T00:00:00Z') / 1000;
-		assert.deepEqual(change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [{ period: { end: end - 100 } }, { period: { end } }] } })),
-			{ do: 'extend', customer: 'cus_1', until: new Date(end * 1000 + GRACE_DAYS * DAY).toISOString(), subscription: null });
+		assert.deepEqual(change(ev('invoice.paid', { customer: 'cus_1', subscription: 'sub_1', lines: { data: [{ period: { end: end - 100 } }, { period: { end } }] } })),
+			{ do: 'extend', event: 'evt_1', customer: 'cus_1', source: 'sub_1', until: new Date(end * 1000 + GRACE_DAYS * DAY).toISOString() });
+		assert.equal(change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [{ period: { end } }] } })).do, 'ignore', 'an invoice with no subscription');
 	});
-	it('a cancelled subscription ends when it ended', () => {
+	it('a cancelled subscription ends when it ended, or when the event was made', () => {
 		const at = Date.parse('2027-02-01T00:00:00Z') / 1000;
-		assert.deepEqual(change(ev('customer.subscription.deleted', { id: 'sub_1', customer: { id: 'cus_1' }, ended_at: at })), { do: 'end', customer: 'cus_1', at: new Date(at * 1000).toISOString(), subscription: 'sub_1' });
+		assert.deepEqual(change(ev('customer.subscription.deleted', { id: 'sub_1', customer: { id: 'cus_1' }, ended_at: at })), { do: 'end', event: 'evt_1', customer: 'cus_1', source: 'sub_1', at: new Date(at * 1000).toISOString() });
+		assert.equal((change(ev('customer.subscription.deleted', { id: 'sub_1', customer: 'cus_1' })) as { at: string }).at, new Date(t * 1000).toISOString());
 	});
 	it('finds an invoice’s subscription in old and new API layouts', () => {
 		const line = (more: object) => ({ period: { end: 2e9 }, ...more });
-		const sub = (o: object) => (change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [line({})] }, ...o })) as { subscription: string | null }).subscription;
+		const sub = (o: object) => (change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [line({})] }, ...o })) as { source: string }).source;
 		assert.equal(sub({ subscription: 'sub_a' }), 'sub_a');
 		assert.equal(sub({ parent: { subscription_details: { subscription: 'sub_b' } } }), 'sub_b');
 		assert.equal(sub({ lines: { data: [line({ parent: { subscription_item_details: { subscription: 'sub_c' } } })] } }), 'sub_c');
 	});
 	it('live-mode events are refused until going live is decided, and others are ignored', () => {
-		assert.equal(change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [{ period: { end: 2e9 } }] } }, true)).do, 'ignore');
+		assert.equal(change(ev('invoice.paid', { customer: 'cus_1', subscription: 's', lines: { data: [{ period: { end: 2e9 } }] } }, { livemode: true })).do, 'ignore');
 		assert.equal(change(ev('charge.refunded', {})).do, 'ignore');
 		assert.equal(change(null).do, 'ignore');
 	});
@@ -103,45 +105,57 @@ describe('webhook events', () => {
 describe('sequences of webhook events', () => {
 	const t0 = Date.parse('2026-12-26T00:00:00Z');
 	const s = (days: number) => Math.floor((t0 + days * DAY) / 1000);
-	const ev = (type: string, object: object) => ({ type, livemode: false, data: { object } });
-	const run = (events: object[], start: Entitlement[] = []) => {
-		let rows = start, stored = true;
-		for (const e of events) ({ rows, stored } = apply(rows, change(e, { now: t0 })));
-		return { row: rows.find((r) => r.user === USER), stored };
+	let n = 0;
+	const ev = (type: string, object: object, day = 0) => ({ id: `evt_${++n}`, type, created: s(day), livemode: false, data: { object } });
+	const checkout = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' });
+	const oneTime = (id: string, day: number) => ev('checkout.session.completed', { id, created: s(day), client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'paid' }, day);
+	const paid = (sub: string, endDays: number, day = 0) => ev('invoice.paid', { customer: 'cus_1', subscription: sub, lines: { data: [{ period: { end: s(endDays) } }] } }, day);
+	const cancelled = (sub: string, atDays: number) => ev('customer.subscription.deleted', { id: sub, customer: 'cus_1', ended_at: s(atDays) }, atDays);
+	const day = (d: number) => new Date(t0 + d * DAY).toISOString();
+	const graced = (d: number) => new Date(s(d) * 1000 + GRACE_DAYS * DAY).toISOString();
+	/** Every event handled; one Stripe would retry (an invoice before its checkout) is tried again at the end, as Stripe does. */
+	const run = (events: object[]) => {
+		let rows: Entitlement[] = [], wait: object[] = [];
+		for (const e of events) { const r = apply(rows, change(e)); rows = r.rows; if (!r.stored) wait.push(e); }
+		for (let i = 0; i < 5 && wait.length; i++) { const again = wait; wait = []; for (const e of again) { const r = apply(rows, change(e)); rows = r.rows; if (!r.stored) wait.push(e); } }
+		return supporterUntil(rows.find((r) => r.user === USER));
 	};
-	const checkout = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', mode: 'subscription', payment_status: 'paid' });
-	const paid = (sub: string, endDays: number) => ev('invoice.paid', { customer: 'cus_1', subscription: sub, lines: { data: [{ period: { end: s(endDays) } }] } });
-	const cancelled = (sub: string, atDays: number) => ev('customer.subscription.deleted', { id: sub, customer: 'cus_1', ended_at: s(atDays) });
-	const until = (days: number) => new Date(s(days) * 1000 + GRACE_DAYS * DAY).toISOString();
 
 	it('subscribe, renew, cancel', () => {
-		const { row } = run([checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45)]);
-		assert.equal(row!.until, new Date(s(45) * 1000).toISOString());
+		assert.equal(run([checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45)]), day(45));
+	});
+	it('a one-time grant handled again, days later, keeps its first date', () => {
+		const once = oneTime('cs_1', 1);
+		assert.equal(run([once, once]), day(1 + ONE_TIME_DAYS));
+		assert.equal(run([once]), run([once, once, once]));
+	});
+	it('cancelling a subscription doesn’t shorten a one-time grant made while it ran', () => {
+		assert.equal(run([checkout, paid('sub_1', 30), oneTime('cs_1', 1), cancelled('sub_1', 10)]), day(1 + ONE_TIME_DAYS));
+	});
+	it('an old paid invoice delivered again after the subscription ended can’t extend it', () => {
+		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 10), paid('sub_1', 30, 12)]), day(10));
 	});
 	it('an old subscription’s late cancellation does not end a newer one', () => {
-		// sub_1 cancelled, the reader subscribes again (sub_2), then Stripe delivers sub_1's cancellation again, late
-		const { row } = run([checkout, paid('sub_1', 30), cancelled('sub_1', 20), paid('sub_2', 120), cancelled('sub_1', 20)]);
-		assert.equal(row!.subscription, 'sub_2');
-		assert.equal(row!.until, until(120));
+		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 20), paid('sub_2', 120), cancelled('sub_1', 20)]), graced(120));
 	});
-	it('an old invoice delivered late does not change which subscription is paying', () => {
-		const { row } = run([checkout, paid('sub_2', 120), paid('sub_1', 30), cancelled('sub_1', 20)]);
-		assert.equal(row!.subscription, 'sub_2');
-		assert.equal(row!.until, until(120));
-	});
-	it('repeated events change nothing more', () => {
-		const once = run([checkout, paid('sub_1', 30)]).row;
-		const twice = run([checkout, paid('sub_1', 30), checkout, paid('sub_1', 30)]).row;
-		assert.deepEqual(twice, once);
-	});
-	it('an invoice before its checkout is refused, so Stripe retries it', () => {
-		assert.equal(run([paid('sub_1', 30)]).stored, false);
-		const { row } = run([paid('sub_1', 30), checkout, paid('sub_1', 30)]);
-		assert.equal(row!.until, until(30));
+	it('a cancellation that arrives before the invoice still caps it', () => {
+		assert.equal(run([checkout, cancelled('sub_1', 10), paid('sub_1', 30)]), day(10));
 	});
 	it('a cancellation never extends', () => {
-		const { row } = run([checkout, paid('sub_1', 30), cancelled('sub_1', 90)]);
-		assert.equal(row!.until, until(30));
+		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 90)]), graced(30));
+	});
+	it('an invoice before its checkout is refused, so Stripe retries it', () => {
+		assert.equal(apply([], change(paid('sub_1', 30))).stored, false);
+		assert.equal(run([paid('sub_1', 30), checkout]), graced(30));
+	});
+	it('the same events give the same result in every order, with every event repeated', () => {
+		const events = [checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45), oneTime('cs_1', 2), paid('sub_2', 400), cancelled('sub_2', 380)];
+		const expected = run(events);
+		assert.equal(expected, day(380), 'sub_2 ran to day 380, past the one-time grant’s day 367');
+		const orders = (xs: object[]): object[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+		let count = 0;
+		for (const order of orders(events)) { assert.equal(run([...order, ...order.slice(0, 3)]), expected); count++; }
+		assert.equal(count, 5040);
 	});
 });
 
