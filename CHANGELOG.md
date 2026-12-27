@@ -4,6 +4,7 @@ What readers will notice, newest first. See [releasing](docs/RELEASING.md).
 
 ## Unreleased
 
+- Choose a word from the keyboard in the English, original and side-by-side views: choose a verse, then Tab or W into its words, the arrow keys to move, and Enter to study one.
 - Checks run on every pull request: the data build, tests, type check, site build, and browser and accessibility tests.
 
 ## 2.0.0-alpha.1
