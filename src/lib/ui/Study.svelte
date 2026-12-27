@@ -10,6 +10,8 @@
 	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, kwic, type Chapter, type Book } from '#lib/bible.ts';
 	import { crossRefs, word, bookText, type Word } from '#lib/data.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import { draw } from '#lib/card.ts';
+	import { reportUrl } from '#lib/report.ts';
 	import { can, isKept, keep, drop } from '#lib/offline.ts';
 	import { marks, find, toggleBookmark, paint, writeNote, notesNear, HUES, hueName, type Hue } from '#lib/marks.svelte.ts';
 
@@ -42,6 +44,32 @@
 		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (${book.canon ? 'WEB Classic' : 'BSB'})`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
 	}
 
+	/** The chosen verses as a square picture: shared where the device can share a file, else saved. */
+	let making = $state(false);
+	async function image() {
+		if (making) return;
+		making = true;
+		try {
+			const text = vs.map((v) => (vs.length > 1 ? `${v} ` : '') + verseText(tokens.get(v) ?? [])).join(' ');
+			const blob = await draw({ text, ref: which, edition: book.canon ? 'World English Bible Classic' : 'Berean Standard Bible' });
+			const name = `${book.slug}-${ch.c}-${vs[0]}${vs.length > 1 ? `-${vs.at(-1)}` : ''}.png`, file = new File([blob], name, { type: 'image/png' });
+			if (navigator.canShare?.({ files: [file] })) {
+				try { await navigator.share({ files: [file], title: which }); return; }
+				catch (e) { if ((e as Error).name === 'AbortError') return; } // closed by the reader; any other refusal falls back to saving
+			}
+			const a = document.createElement('a');
+			a.href = URL.createObjectURL(file); a.download = name; a.click();
+			setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+			say(`Picture of ${which} saved`);
+		} catch { say('The picture could not be made'); }
+		finally { making = false; }
+	}
+	/** The wrong-word form, with the passage chosen and what this page shows for it. */
+	const report = $derived(vs.length ? reportUrl({
+		title: cite(book, ch.c, vs),
+		where: `${new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href} (${cite(book, ch.c, vs)}, ${book.canon ? 'World English Bible Classic' : 'Berean Standard Bible'})`,
+		shows: vs.map((v) => (vs.length > 1 ? `${v} ` : '') + verseText(tokens.get(v) ?? [])).join(' ')
+	}) : '');
 	/* --- the book kept for reading offline ---------------------------------------- */
 	let offline = $state(false), keptHere = $state(false), saving: [number, number] | null = $state(null);
 	$effect(() => { const b = book; offline = can(); isKept(b).then((k) => { if (b === book) keptHere = k; }, () => {}); });
@@ -102,6 +130,7 @@
 				<p class="tr">{w.tr || "Transliteration unavailable"}{#if w.e}{' '}<span class="quiet">· “{w.e}”</span>{/if}</p>
 				<p class="where">as written in <a href={href(w.at.slug, w.at.c, w.at.v)}>{cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}</a></p>
 				{#if place >= 0}<WordFacts {w} i={place} />{/if}
+				<p class="quiet report"><a class="plain" rel="external" href={reportUrl({ title: `${cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])}, ${w.g}`, where: `${new URL(href(w.at.slug, w.at.c, w.at.v), page.url.origin).href} (${cite(bySlug.get(w.at.slug)!, w.at.c, [w.at.v])})`, shows: [w.g, w.tr, w.e && `“${w.e}”`, w.m, w.s].filter(Boolean).join(' · ') })}>Report a wrong word here</a></p>
 				{#if !w.s}<p class="quiet unnumbered">The source gives this word no Strong’s number, so it has no lexicon entry or concordance. Such words are mostly a preposition with an ending.</p>{/if}
 			</section>
 			{#if e}
@@ -155,6 +184,7 @@
 		<div class="acts">
 			<button class="btn" onclick={() => copy(false)}><Icon name="copy" size={14} />Copy</button>
 			<button class="btn" onclick={() => copy(true)}><Icon name="link" size={14} />Link</button>
+			<button class="btn" onclick={image} disabled={making} title="A square picture of {which} to share"><Icon name="download" size={14} />Picture</button>
 			<button class="btn" aria-pressed={!!bm} onclick={() => mark(() => toggleBookmark(book.slug, ch.c, vs), bm ? `Bookmark on ${which} removed` : `${which} bookmarked`)}><Icon name="bookmark" size={14} />{bm ? 'Bookmarked' : 'Bookmark'}</button>
 			{#if !writing}<button class="btn" onclick={() => { writing = true; tick().then(() => area?.focus()); }}><Icon name="note" size={14} />Note</button>{/if}
 			<div class="hues" role="radiogroup" aria-label="Highlight {which}">
@@ -168,12 +198,13 @@
 					<textarea id="note-field" bind:this={area} bind:value={draft} oninput={() => writeNote(book.slug, ch.c, vs, draft)} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); area?.blur(); } }} placeholder="Write a note. It is saved as you type."></textarea>
 				</div>
 			{/if}
+			<p class="quiet report"><a class="plain" href={report} rel="external">Report a wrong word in {which}</a></p>
 			{#if near.length}
 				<ul class="near" aria-label="Other notes on these verses">
 					{#each near as m (m.id)}<li><a class="plain" href={href(m.slug, m.c, m.vs[0], m.vs.at(-1))}>Note on {cite(book, m.c, m.vs)}</a><p>{m.note}</p></li>{/each}
 				</ul>
 			{/if}
-			<p class="quiet hint">Shift-click a verse number to select a range. <kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
+			<p class="quiet hint">Shift-click a verse number to select a range. {#if vs.length === 1 && !book.canon}<kbd>W</kbd> goes to its words, where the arrow keys move and <kbd>Enter</kbd> studies one. {/if}<kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
 		</div>
 		{#if words.length && !book.canon}
 			<section>
@@ -239,6 +270,11 @@
 		<section>
 			<h3 class="lit"><span class="sprite lamp" style="--z:3" aria-hidden="true"></span>Study</h3>
 			{#if book.canon}<p class="quiet">Choose a verse number to save a mark or copy a reference.</p>{:else}<p class="quiet">Choose a verse number for its cross-references and words, or any word for the {original} behind it, its forms and every place it occurs.</p>{/if}
+		</section>
+		<section>
+			<h3>On paper</h3>
+			<p class="quiet">The chapter in two columns, with its notes and your highlights, in the view you are reading. Choose Save as PDF in the print window for a file.</p>
+			<p><button class="btn" onclick={() => print()}><Icon name="download" size={14} />Print or save as PDF</button></p>
 		</section>
 	{/if}
 	<footer class="ed">
