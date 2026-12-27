@@ -39,6 +39,8 @@ export interface SyncBackend {
 	 *  finished late can carry an earlier time than rows already pulled, and would be missed.
 	 *  Rows that come twice do no harm: merging is the same however often it is done. */
 	pull(cursor: string | null, rewind?: boolean): Promise<{ rows: WireMark[]; cursor: string | null }>;
+	/** Until when the signed-in reader is a supporter (an ISO time), or null. Set only by the payment webhook. */
+	entitlement(): Promise<{ supporterUntil: string | null }>;
 }
 
 export class SyncError extends Error {
