@@ -17,7 +17,7 @@ const port = +(process.env.PORT ?? 5182);
 const isFile = (p) => fs.existsSync(p) && fs.statSync(p).isFile();
 /** vercel.json's own patterns, of the two kinds it uses: a plain address, and one that ends in :path* */
 const match = (rule, p) => { const [head, rest] = rule.split('/:path*'); return rest === undefined ? (p === rule ? '' : null) : p === head || p.startsWith(head + '/') ? p.slice(head.length) : null; };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.tsv': 'text/tab-separated-values; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.tsv': 'text/tab-separated-values; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 
 http.createServer((req, res) => {
 	const url = new URL(req.url, 'http://x');
