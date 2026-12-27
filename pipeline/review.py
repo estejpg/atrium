@@ -8,8 +8,19 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTICES = {'catechism-of-the-catholic-church', 'vatican-ii'}
 
 
+def review_preview():
+    """A Vercel Preview: built for the team to review, behind the project's Deployment Protection.
+
+    Building one is not editorial clearance. Production, custom environments and ATRIUM_PUBLIC
+    are still refused, and promoting a Preview rebuilds it with VERCEL_ENV=production.
+    """
+    return (os.getenv('VERCEL_ENV') == 'preview'
+            and os.getenv('VERCEL_TARGET_ENV', 'preview') == 'preview'
+            and not os.getenv('ATRIUM_PUBLIC'))
+
+
 def review(root=ROOT):
-    if any(os.getenv(k) for k in ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')):
+    if any(os.getenv(k) for k in ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')) and not review_preview():
         raise SystemExit('Source review only. Distribution is awaiting editorial clearance.')
     if json.loads((root / 'src/lib/deuterocanon.json').read_text()) != []:
         raise SystemExit('Unreviewed Scripture additions')
