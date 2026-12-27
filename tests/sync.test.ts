@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 /* Accounts and sync, against the pretend server and against a mocked Supabase. Needs nothing built
    and no network. Run with:  node --test tests/sync.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
-import { merge, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
+import { merge, prune, restamp, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
 import { syncOnce, fresh, outgoing, type SyncState } from '../src/lib/sync/engine.ts';
 import { MemoryBackend, MemoryServer } from '../src/lib/sync/memory.ts';
 import { SupabaseBackend, type KV } from '../src/lib/sync/supabase.ts';
@@ -115,6 +115,110 @@ describe('sync between two devices', () => {
 		await c.sync(); s.commit(); await c.sync();
 		assert.deepEqual(c.notes(), ['quick:words']);
 	});
+	it('a mark stamped by a clock running ahead is refused, kept, and sent again until it goes through', async () => {
+		const { s, a, b } = await two();
+		const now = 1_900_000_000_000, DAY = 86_400_000;
+		s.now = () => now;
+		a.live.push(note('ok', now), note('ahead', now + 2 * DAY));
+		const r = await a.sync();
+		assert.deepEqual(r.ahead, ['ahead']);
+		assert.equal(r.sent, 1, 'the good mark in the same batch is stored');
+		assert.equal(a.state.known.ahead, undefined, 'the refused one is not counted as held');
+		assert.deepEqual(outgoing(a, a.state.known).map((m) => m.id), ['ahead']);
+		await b.sync();
+		assert.deepEqual(b.notes(), ['ok:words']);
+		assert.deepEqual((await a.sync()).ahead, ['ahead'], 'still refused while the clocks disagree');
+		// time passes until the server's clock is within a day: it goes through by itself
+		s.now = () => now + 1.5 * DAY;
+		const r3 = await a.sync();
+		assert.deepEqual([r3.ahead, r3.sent], [[], 1]);
+		await b.sync();
+		assert.deepEqual(b.notes(), ['ahead:words', 'ok:words']);
+	});
+	it('the reader can send a refused mark as edited now, once the clock is right', async () => {
+		const { s, a, b } = await two();
+		const now = 1_900_000_000_000, DAY = 86_400_000;
+		s.now = () => now;
+		a.live.push(note('n', now + 2 * DAY, 'from a'));
+		assert.deepEqual((await a.sync()).ahead, ['n']);
+		Object.assign(a, restamp(a, ['n'], now));
+		const r = await a.sync();
+		assert.deepEqual(r.ahead, []);
+		await b.sync();
+		assert.deepEqual(b.notes(), ['n:from a']);
+	});
+	it('a refused removal is also sent again', async () => {
+		const { s, a, b } = await two();
+		const now = 1_900_000_000_000, DAY = 86_400_000;
+		s.now = () => now;
+		a.live.push(note('n', now)); await a.sync(); await b.sync();
+		a.live = []; a.gone = [tombstone(note('n', now), now + 2 * DAY)];
+		assert.deepEqual((await a.sync()).ahead, ['n']);
+		s.now = () => now + 1.5 * DAY; await a.sync(); await b.sync();
+		assert.deepEqual(b.notes(), []);
+	});
+	it('a device back after more than a year does not bring a removed mark back', async () => {
+		const { s, a, b } = await two();
+		let now = 1_900_000_000_000; const DAY = 86_400_000;
+		s.now = () => now;
+		a.live.push(note('X', now), note('Y', now)); await a.sync(); await b.sync();
+		now += DAY; b.remove('X', now); await b.sync();
+		now += 401 * DAY;
+		b.gone = prune(b.gone, now); // b has long since let go of its own copy of the tombstone
+		await a.sync();
+		assert.deepEqual(a.notes(), ['Y:words'], 'the server still has the tombstone, so a learns of the removal');
+		// and if a's sync state is cleared (signed out and in again), its old copy is still refused
+		a.live.push(note('X', 1)); a.state = fresh(); await a.sync(); await b.sync();
+		assert.deepEqual([a.notes(), b.notes()], [['Y:words'], ['Y:words']]);
+	});
+	it('with tombstones deleted after 400 days, as before, the removed mark came back', async () => {
+		const { s, a, b } = await two();
+		let now = 1_900_000_000_000; const DAY = 86_400_000;
+		s.now = () => now;
+		a.live.push(note('X', now)); await a.sync(); await b.sync();
+		now += DAY; b.remove('X', now); await b.sync();
+		now += 401 * DAY; s.pruneTombstones(400);
+		b.gone = prune(b.gone, now);
+		a.state = fresh(); await a.sync(); await b.sync();
+		assert.deepEqual(b.notes(), ['X:words']);
+	});
+	it('a removal made offline is kept until sent, however long that takes', async () => {
+		const { s, a, b } = await two();
+		const now = 1_900_000_000_000, DAY = 86_400_000;
+		s.now = () => now + 200 * DAY;
+		a.live.push(note('X', now)); await a.sync(); await b.sync();
+		b.remove('X', now + DAY);
+		const later = now + 200 * DAY;
+		// what the marks store does with sync on: let go only tombstones the server already holds
+		const known = b.state.known;
+		b.gone = prune(b.gone, later, undefined, (g) => known[g.id] !== g.edited);
+		assert.equal(b.gone.length, 1);
+		await b.sync(); await a.sync();
+		assert.deepEqual([a.notes(), b.notes()], [[], []]);
+		// once sent, the next prune lets it go
+		const sent = b.state.known;
+		assert.equal(prune(b.gone, later, undefined, (g) => sent[g.id] !== g.edited).length, 0);
+	});
+	it('without that hold, the offline removal was forgotten and the mark came back', async () => {
+		const { s, a, b } = await two();
+		const now = 1_900_000_000_000, DAY = 86_400_000;
+		s.now = () => now + 200 * DAY;
+		a.live.push(note('X', now)); await a.sync(); await b.sync();
+		b.remove('X', now + DAY);
+		b.gone = prune(b.gone, now + 200 * DAY);
+		await b.sync();
+		assert.deepEqual(b.notes(), ['X:words']);
+	});
+	it('known limit: a save that commits after more than the look-back is still missed', async () => {
+		// on the pretend server the look-back is 50 rows; on Supabase it is 30 seconds, which a
+		// signed-in reader's save can't reach while the default 8-second statement limit stands
+		const s = new MemoryServer(), a = new Device(s), b = new Device(s), c = new Device(s);
+		for (const d of [a, b, c]) await d.backend.sendLink('reader@example.com');
+		a.live.push(note('slow', 10)); s.hold = true; await a.sync(); s.hold = false;
+		for (let i = 0; i < 60; i++) b.live.push(note('b' + i, 10));
+		await b.sync(); await c.sync(); s.commit(); await c.sync();
+		assert.equal(c.live.some((m) => m.id === 'slow'), false);
+	});
 	it('edits made offline on both devices all arrive', async () => {
 		const { a, b } = await two();
 		for (let i = 0; i < 7; i++) a.live.push(note('a' + i, 10 + i));
@@ -216,6 +320,7 @@ describe('Supabase back-end', () => {
 		await be.takeLink('https://atrium.example/#access_token=acc&refresh_token=ref&expires_in=3600');
 		const local = { live: [note('a', 1), note('b', 2), lib('c', 3)], gone: [tombstone(note('d', 1), 4)] };
 		const r = await syncOnce(be, local, fresh());
+		assert.deepEqual(r.ahead, []);
 		const pushes = api.log.filter((x) => x.url.pathname.endsWith('push_marks'));
 		assert.deepEqual(pushes.map((p) => p.body.ms.length), [2, 2]);
 		assert.equal(pushes[0].headers.authorization, 'Bearer acc');
@@ -233,6 +338,17 @@ describe('Supabase back-end', () => {
 		// the rows read again are the same ones, so merging them changes nothing
 		const m = merge<M>({ live: local.live, gone: local.gone }, { live: again.incoming.live as M[], gone: again.incoming.gone as Removed[] }, { ties: 'incoming' });
 		assert.deepEqual([m.added, m.updated, m.removed], [0, 0, 0]);
+	});
+	it('reads which ids the server refused, from every batch', async () => {
+		const answers = [{ stored: 1, refused: ['b'] }, { stored: 0, refused: ['c', 7] }];
+		const f = (async (input: string) => new Response(JSON.stringify(new URL(input).pathname.endsWith('push_marks') ? answers.shift() : []), { status: 200 })) as typeof fetch;
+		const store = memoryKV();
+		const be = new SupabaseBackend({ url: 'https://x', key: 'k', redirect: 'https://r', store, fetch: f, pageSize: 2, now: () => 0 });
+		store.set('atrium.account', JSON.stringify({ access: 'a', refresh: 'r', expires: 9e15, user: null }));
+		assert.deepEqual(await be.push([toWire(note('a', 1)), toWire(note('b', 1)), toWire(note('c', 1))]), { refused: ['b', 'c'] });
+		// an older server that answers with a bare count refuses nothing it can name
+		const old = new SupabaseBackend({ url: 'https://x', key: 'k', redirect: 'https://r', store, fetch: (async () => new Response('3', { status: 200 })) as typeof fetch, now: () => 0 });
+		assert.deepEqual(await old.push([toWire(note('a', 1))]), { refused: [] });
 	});
 	it('a refused token reads as signed out; a lost connection as offline', async () => {
 		const { api, be } = make();

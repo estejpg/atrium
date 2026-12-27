@@ -4,7 +4,9 @@
 
    What to push is worked out by comparing each mark with `known`, the edit time of the copy
    the server is known to hold. So a mark brought in from a file with an old time is still
-   sent, and nothing depends on the device's clock beyond the newest-edit rule itself. */
+   sent, and nothing depends on the device's clock beyond the newest-edit rule itself.
+   A copy the server refuses for a clock too far ahead is not counted as held, so it is sent
+   again every round: it goes through once the clocks agree, or once the reader re-stamps it. */
 import type { SyncBackend, WireMark } from './types.ts';
 import { fromWire, toWire } from './wire.ts';
 
@@ -19,9 +21,9 @@ export const outgoing = (local: { live: Flat[]; gone: Flat[] }, known: SyncState
 
 export async function syncOnce(backend: SyncBackend, local: { live: Flat[]; gone: Flat[] }, state: SyncState) {
 	const out = outgoing(local, state.known).map((m) => toWire(m));
-	if (out.length) await backend.push(out);
+	const refused = new Set(out.length ? (await backend.push(out)).refused : []);
 	const known = { ...state.known };
-	for (const m of out) known[m.id] = m.edited;
+	for (const m of out) if (!refused.has(m.id)) known[m.id] = m.edited;
 	const rows: WireMark[] = [];
 	let cursor = state.cursor;
 	// a page at a time, until a pull brings nothing new; the first one looks back a little
@@ -33,9 +35,9 @@ export async function syncOnce(backend: SyncBackend, local: { live: Flat[]; gone
 		cursor = page.cursor;
 	}
 	// pulled after the push, so these are the copies the server holds now
-	for (const r of rows) known[r.id] = r.edited;
+	for (const r of rows) if (!refused.has(r.id)) known[r.id] = r.edited;
 	// forget ids that are neither here nor arriving
 	const here = new Set([...local.live, ...local.gone, ...rows].map((m) => m.id));
 	for (const id of Object.keys(known)) if (!here.has(id)) delete known[id];
-	return { incoming: fromWire(rows), state: { cursor, known }, sent: out.length, got: rows.length };
+	return { incoming: fromWire(rows), state: { cursor, known }, sent: out.length - refused.size, got: rows.length, ahead: [...refused] };
 }

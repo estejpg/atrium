@@ -28,8 +28,10 @@ export interface SyncBackend {
 	/** Who is signed in on this device, or null. */
 	account(): Promise<Account | null>;
 	signOut(): Promise<void>;
-	/** Store these; for each id the server keeps whichever copy has the later `edited`. */
-	push(rows: WireMark[]): Promise<void>;
+	/** Store these; for each id the server keeps whichever copy has the later `edited`.
+	 *  `refused` lists the ids it would not store because their edit time is more than a day
+	 *  ahead of its clock: this device's clock is probably wrong. They are sent again next time. */
+	push(rows: WireMark[]): Promise<{ refused: string[] }>;
 	/** Rows the server saw after `cursor` (null: all), and the cursor to give next time.
 	 *  With `rewind`, start a little before the cursor: a row written in a transaction that
 	 *  finished late can carry an earlier time than rows already pulled, and would be missed.
