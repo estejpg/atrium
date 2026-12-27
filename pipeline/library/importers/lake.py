@@ -74,9 +74,12 @@ SAMPLES = {
     'polycarp-philippians': [('1', 's2', 282), ('8', 's1', 292)],
     'barnabas': [('2', 's10', '344, first half'), ('7', 's3', 364)],
 }
-# What those readings showed is kept privately, in private/corrections/<work>.json (pipeline/library/private.py).
+# Works read in full against the printed page: (pages, date). What every reading showed is kept privately, in private/corrections/<work>.json (pipeline/library/private.py).
+FULL = {
+    'polycarp-philippians': ('pp. 282–300', '27 December 2026'),
+}
 UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
-MARGIN = re.compile(r'^(?:cf\.\s*)?(?:[IV]+\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
+MARGIN = re.compile(r'^(?:[Cc]f\.\s*)?(?:[IV]+\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
 BETA = re.compile(r'[a-z]+[/\\=)(]|[)(][a-z]')
 
 
@@ -125,7 +128,7 @@ def tidy(t):
     t = t.replace('\u0313', '’')                      # after NFC a lone breathing only stands after a consonant: elision
     t = re.sub(r'ῤ(?=\s|$)', 'ρ’', t)
     t = re.sub(r'δἰ(?=\s)', 'δι’', t)                 # δι’ typed with a breathing on the iota
-    t = re.sub(r'(?<=[^\W\d_])[᾽ʼ](?=\s|$)', '’', t)   # koronis or modifier letter typed for the apostrophe
+    t = re.sub(r'(?<=[^\W\d_])[᾽ʼ](?=[\s,.;·]|$)', '’', t)   # koronis or modifier letter typed for the apostrophe
     t = re.sub(r'\s+', ' ', t).strip()
     return re.sub(r' ' + NOTE, NOTE, t)
 
@@ -177,7 +180,7 @@ def chapters(path):
 
 def build(wid, w, fix=Fix()):
     rows, heads = chapters(RAW / 'first1k' / Path(w['file']).name)
-    pages, toc, groups, beta, odd, latins, used = [], [], {}, 0, [], [], set()
+    pages, toc, groups, beta, odd, latins, used, notes_used = [], [], {}, 0, [], [], set(), set()
     for letter, ch, secs in rows:
         page_id = (LETTERS[letter][0] + '-' if letter else '') + pid(ch)
         blocks, notes, m, n = [], {}, 0, 0
@@ -191,19 +194,22 @@ def build(wid, w, fix=Fix()):
             if not text.replace(NOTE, '').strip(): continue
             if latin:
                 # only words with no accent or breathing: the Greek around them (13.2) keeps its marks
+                # and not a word cut short by elision (παρ’): that is Greek
                 text = re.sub(r'(?:[\u0370-\u03ff\u1f00-\u1fff]|#3)+', lambda w: w[0] if any(unicodedata.combining(c) for c in unicodedata.normalize('NFD', w[0]))
-                              else w[0].replace('#3', 'q').translate(LATIN), text)
+                              or w.string[w.end():w.end() + 1] == '’' else w[0].replace('#3', 'q').translate(LATIN), text)
                 latins.append(f"{page_id}.{s}" + (' (with Greek)' if re.search(r'[\u1f00-\u1fff]', text) else ''))
             calls = []
-            for note in found:
+            added = fix.margins.get((page_id, f's{s}' if s else f'p{i}'), [])
+            for note in added + found:
+                note = greek_notes(note.replace('#3', 'q'))
+                if note in fix.notes: note = fix.notes[note]; notes_used.add(note)
                 if MARGIN.match(note) and len(note) < 90: m += 1; key = f'm{m}'
                 else: n += 1; key = f'n{n}'
-                note = greek_notes(note.replace('#3', 'q'))
                 beta += bool(BETA.search(note))
                 notes[key] = esc(note); calls.append(key)
             if latin: text = re.sub(r"[A-Za-zë][A-Za-zë ,.;?!·’-]*[A-Za-zë.?!;]", lambda r: f'<span lang="la">{r[0]}</span>', text)
-            it = iter(calls)
-            text = re.sub(NOTE, lambda _: f'<a data-n="{next(it)}"></a>', text)
+            it = iter(calls[len(added):])
+            text = ''.join(f'<a data-n="{k}"></a>' for k in calls[:len(added)]) + re.sub(NOTE, lambda _: f'<a data-n="{next(it)}"></a>', text)
             text = re.sub(r'(</a>)(?=<span|[^\s<,.;·)\]])', r'\1 ', text)
             bid = f's{s}' if s else f'p{i}'
             for old, new in fix.text.get((page_id, bid), []):
@@ -223,6 +229,8 @@ def build(wid, w, fix=Fix()):
     if groups: toc = list(groups.values())
     missing = {(p, b, o) for (p, b), xs in fix.text.items() for o, _ in xs} - used
     if missing: raise SystemExit(f'{wid}: corrections not applied: {sorted(missing)}')
+    left = set(fix.notes.values()) - notes_used
+    if left: raise SystemExit(f'{wid}: note corrections not applied: {sorted(left)}')
     return pages, toc, beta, odd, latins
 
 
@@ -240,11 +248,13 @@ def main(want):
                status='checking')
         fix = corrections(wid)
         pages, toc, beta, odd, latins = build(wid, w, fix)
-        gaps = [('Only ' + str(len(SAMPLES[wid])) + ' passages have been read against the printed page' if wid in SAMPLES else 'Not yet read against the printed page')
-                + ': expect slips of accent, breathing, punctuation and the numbers of Scripture references, as in the Didache.',
+        read_all = wid in FULL and available()
+        gaps = [(f'Every page was read against its scan ({FULL[wid][0]}, {FULL[wid][1]}) by one reader; a second reading has not been made.' if read_all else
+                 ('Only ' + str(len(SAMPLES[wid])) + ' passages have been read against the printed page' if wid in SAMPLES else 'Not yet read against the printed page')
+                 + ': expect slips of accent, breathing, punctuation and the numbers of Scripture references, as in the Didache.'),
                 'Marginal references stand where the transcription put them, which is near the line Lake prints them beside.']
-        if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter, '
-                               'which leaves the transcriber’s own slips and has not been read against the page: ' + '; '.join(latins))
+        if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter'
+                               + (' and then read against the page: ' if read_all else ', which leaves the transcriber’s own slips and has not been read against the page: ') + '; '.join(latins))
         if beta: gaps.append(f'{beta} notes still hold Greek typed in Beta Code.')
         if not available(): gaps.append(UNREAD)
         if odd: gaps.append('Sections that do not run in order, as transcribed: ' + '; '.join(odd[:6]) + ('…' if len(odd) > 6 else ''))
@@ -274,10 +284,18 @@ def main(want):
         if wid in SAMPLES and not available():
             drop(wid, 'lake-grc', 'scan-sample')
         elif wid in SAMPLES:
-            fixed = len(fix.text)
+            fixed = sum(1 for a, b, _ in SAMPLES[wid] if (a, b) in fix.text)
             checked(wid, 'lake-grc', 'scan-sample', 'Lake 1912, vol. I', SCAN, match=len(SAMPLES[wid]) - fixed, of=len(SAMPLES[wid]), unit='passages',
                     note='Read on 26 December 2026 at pp. ' + ', '.join(str(x[2]) for x in SAMPLES[wid]) + (f'; {fixed} held a slip, corrected here' if fixed else '; no difference found'),
                     passages=[f'{a}#{b}' for a, b, _ in SAMPLES[wid]])
+        if not read_all:
+            drop(wid, 'lake-grc', 'scan-full')
+        else:
+            words = sum(len(re.sub(r'<[^>]+>', '', b['t']).split()) for p in pages for b in p['blocks'] if b['k'] == 'p')
+            n = fix.count()
+            checked(wid, 'lake-grc', 'scan-full', f"Lake {1912 if w['vol'] == VOL1 else 1917}, {FULL[wid][0]}", SCAN, words, words, 'words',
+                    note=f'Every page read against its scan on {FULL[wid][1]}; {n["text"]} wording and punctuation corrections and {n["notes"]} note corrections, '
+                         f'from the private corrections file (sha256 {fix.sha256[:12]}). One reader; see gaps.')
 
 
 if __name__ == '__main__':

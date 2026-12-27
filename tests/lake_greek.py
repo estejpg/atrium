@@ -29,13 +29,14 @@ class Importer(unittest.TestCase):
         rows, _ = lake.chapters(io.StringIO(TEI))
         self.assertEqual(lake.tidy(rows[1][2][0][2]), 'δι’ αὐτοῦ\ue001καὶ ἵν’ ἔλθω.')
         self.assertEqual(lake.tidy('Ἰγνάτιος: καθ\u0313 ἡμέραν, παῤ ὑμῶν'), 'Ἰγνάτιος· καθ’ ἡμέραν, παρ’ ὑμῶν')
+        self.assertEqual(lake.tidy('Ἰγνάτιος, ἵν\u1fbd, ἐάν'), 'Ἰγνάτιος, ἵν’, ἐάν')
 
     def test_beta_code_in_notes(self):
         self.assertEqual(lake.greek_notes('e)n h(mw=n qeo/s Sg, *)ihsou=s'), 'ἐν ἡμῶν θεός Sg, Ἰησοῦς')
         self.assertEqual(lake.greek_notes('(which omits v. 20) and A) B(c)'), '(which omits v. 20) and A) B(c)')
 
     def test_margins_and_footnotes(self):
-        for note in ('Mt. 5, 5; Ps. 36, 11', 'I Pet. 1, 8', 'cf. Mt. 5, 23. 24', 'Barnabas iv. 9'):
+        for note in ('Mt. 5, 5; Ps. 36, 11', 'I Pet. 1, 8', 'cf. Mt. 5, 23. 24', 'Cf. Phil. 4, 15', 'Barnabas iv. 9'):
             self.assertTrue(lake.MARGIN.match(note), note)
         for note in ('So A and a quotation in Severus.', 'ἡμῶν C.', 'C reads σύ'):
             self.assertFalse(lake.MARGIN.match(note), note)
