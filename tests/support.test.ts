@@ -114,6 +114,8 @@ describe('sequences of webhook events', () => {
 	let n = 0;
 	const ev = (type: string, object: object, day = 0) => ({ id: `evt_${++n}`, type, created: s(day), livemode: false, data: { object } });
 	const checkout = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' });
+	// subscribing again is a new checkout, which starts a new subscription
+	const checkout2 = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_2', mode: 'subscription', payment_status: 'paid' }, 21);
 	const oneTime = (id: string, day: number) => ev('checkout.session.completed', { id, created: s(day), client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'paid' }, day);
 	const paid = (sub: string, endDays: number, day = 0) => ev('invoice.paid', { customer: 'cus_1', subscription: sub, lines: { data: [{ period: { end: s(endDays) } }] } }, day);
 	const cancelled = (sub: string, atDays: number) => ev('customer.subscription.deleted', { id: sub, customer: 'cus_1', ended_at: s(atDays) }, atDays);
@@ -142,7 +144,7 @@ describe('sequences of webhook events', () => {
 		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 10), paid('sub_1', 30, 12)]), day(10));
 	});
 	it('an old subscription’s late cancellation does not end a newer one', () => {
-		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 20), paid('sub_2', 120), cancelled('sub_1', 20)]), graced(120));
+		assert.equal(run([checkout, paid('sub_1', 30), cancelled('sub_1', 20), checkout2, paid('sub_2', 120), cancelled('sub_1', 20)]), graced(120));
 	});
 	it('a cancellation that arrives before the invoice still caps it', () => {
 		assert.equal(run([checkout, cancelled('sub_1', 10), paid('sub_1', 30)]), day(10));
@@ -176,22 +178,45 @@ describe('sequences of webhook events', () => {
 		assert.equal(run([...links, paidA, paidB, cancelB]), graced(60));
 		assert.equal(run([...links, paidB, cancelB]), day(5), 'sub_B’s cancellation is not stranded either');
 	});
-	it('a customer already linked to one account is not moved to another', () => {
+	describe('one Stripe customer paying for two readers (synthetic: not seen in real Stripe)', () => {
 		const other = '9a9a9a9a-1111-4222-8333-944445555666';
-		const mine = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' });
-		const theirs = ev('checkout.session.completed', { client_reference_id: other, customer: 'cus_1', subscription: 'sub_9', mode: 'subscription', payment_status: 'paid' });
-		let rows: Entitlement[] = [];
-		for (const e of [mine, theirs]) rows = apply(rows, change(e)).rows;
-		assert.deepEqual(rows.map((r) => [r.user, r.customers]), [[USER, ['cus_1']], [other, []]]);
+		const co = (user: string, sub: string) => ev('checkout.session.completed', { client_reference_id: user, customer: 'cus_shared', subscription: sub, mode: 'subscription', payment_status: 'paid' });
+		const pay = (sub: string, end: number) => ev('invoice.paid', { customer: 'cus_shared', subscription: sub, lines: { data: [{ period: { end: s(end) } }] } }, 2);
+		const end = (sub: string, at: number) => ev('customer.subscription.deleted', { id: sub, customer: 'cus_shared', ended_at: s(at) }, at);
+		const both = (events: object[]) => {
+			let rows: Entitlement[] = [], conflicts: string[] = [], wait = events;
+			for (let i = 0; i < 4 && wait.length; i++) { const again = wait; wait = []; for (const e of again) { const r = apply(rows, change(e)); rows = r.rows; if (r.conflict) conflicts.push(r.conflict); if (!r.stored) wait.push(e); } }
+			return { mine: supporterUntil(rows.find((r) => r.user === USER)), theirs: supporterUntil(rows.find((r) => r.user === other)), conflicts, refused: wait.length };
+		};
+		const events = [co(USER, 'sub_U'), co(other, 'sub_V'), pay('sub_U', 30), pay('sub_V', 60), end('sub_V', 10)];
+		it('each reader is credited with their own subscription, in every order', () => {
+			const orders = (xs: object[]): object[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+			for (const order of orders(events)) {
+				const r = both(order);
+				assert.deepEqual([r.mine, r.theirs], [graced(30), day(10)]);
+				assert.equal(r.refused, 0);
+				assert.equal(r.conflicts.length, 1, 'the shared customer is noted once, for review');
+			}
+		});
+		it('a subscription claimed by a second reader’s checkout is credited to nobody and noted', () => {
+			const r = both([co(USER, 'sub_X'), co(other, 'sub_X'), pay('sub_X', 30)]);
+			assert.deepEqual([r.mine, r.theirs], [graced(30), null]);
+			assert.match(r.conflicts.join(' '), /sub_X was started by another reader/);
+		});
+		it('a one-time payment goes to the reader whose checkout it was', () => {
+			const r = both([co(USER, 'sub_U'), oneTimeFor(other, 'cs_V', 1), pay('sub_U', 30)]);
+			assert.deepEqual([r.mine, r.theirs], [graced(30), day(1 + ONE_TIME_DAYS)]);
+		});
+		const oneTimeFor = (user: string, id: string, d: number) => ev('checkout.session.completed', { id, client_reference_id: user, customer: 'cus_shared', mode: 'payment', payment_status: 'paid' }, d);
 	});
 	it('the same events give the same result in every order, with every event repeated', () => {
-		const events = [checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45), oneTime('cs_1', 2), paid('sub_2', 400), cancelled('sub_2', 380)];
+		const events = [checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45), oneTime('cs_1', 2), checkout2, paid('sub_2', 400), cancelled('sub_2', 380)];
 		const expected = run(events);
 		assert.equal(expected, day(380), 'sub_2 ran to day 380, past the one-time grant’s day 367');
 		const orders = (xs: object[]): object[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
 		let count = 0;
 		for (const order of orders(events)) { assert.equal(run([...order, ...order.slice(0, 3)]), expected); count++; }
-		assert.equal(count, 5040);
+		assert.equal(count, 40320);
 	});
 	it('…and so do two customers and a payment that clears later, in every order', () => {
 		const events = [

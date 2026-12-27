@@ -12,7 +12,9 @@
       - checkout.session.async_payment_succeeded: a payment that cleared later (a bank debit,
         for one): the one-time grant starts then. A failed one grants nothing.
       - invoice.paid: the subscription's grant runs to the end of the paid period, plus a few
-        days' grace so a late renewal doesn't drop sync.
+        days' grace so a late renewal doesn't drop sync. An invoice is credited to the reader
+        whose checkout started that subscription, found by the subscription's id, never by the
+        customer: one Stripe customer could in principle pay for more than one reader.
       - customer.subscription.deleted: that subscription's grant ends when it ended. Nothing
         delivered later for it can carry it past that, and other grants are untouched.
    3. The reader is a supporter until the latest end of their grants, which is what the page
@@ -128,13 +130,19 @@ export const grantEnd = (g: Grant) => (g.ended && g.until ? earlier(g.until, g.e
 export const supporterUntil = (r: Entitlement | undefined) => (r ? r.grants.map(grantEnd).reduce(later, null) : null);
 
 /**
+ * Where a change can't be credited to one reader without guessing, it is credited to nobody
+ * and returned as `conflict`, which the database keeps for review (stripe_conflicts):
+ * - a checkout names a subscription that another reader's checkout already started;
+ * - a checkout's customer is already linked to another reader (noted only: nothing is routed
+ *   by customer, so both readers still get what their own checkouts paid for).
+ *
  * What the database functions in docs/backend/support.sql do with a change, written out here
  * so the tests can run whole sequences of events. `stored` is false where an invoice or a
  * cancellation names a customer no account has yet: the webhook then answers 409 and Stripe
  * tries again later. Each grant only ever takes a later paid date or an earlier end, so the
  * result is the same in any order and however often an event comes.
  */
-export function apply(rows: Entitlement[], c: Change): { rows: Entitlement[]; stored: boolean } {
+export function apply(rows: Entitlement[], c: Change): { rows: Entitlement[]; stored: boolean; conflict?: string } {
 	const next = rows.map((r) => ({ ...r, customers: [...r.customers], grants: r.grants.map((g) => ({ ...g })) }));
 	const grant = (r: Entitlement, source: string, kind: Grant['kind']) => {
 		let g = r.grants.find((x) => x.source === source);
@@ -144,13 +152,19 @@ export function apply(rows: Entitlement[], c: Change): { rows: Entitlement[]; st
 	if (c.do === 'link') {
 		let r = next.find((x) => x.user === c.user);
 		if (!r) next.push((r = { user: c.user, customers: [], grants: [] }));
-		// a customer belongs to the first account it was linked to; it is never moved
-		if (c.customer && !next.some((x) => x.customers.includes(c.customer!))) r.customers.push(c.customer);
-		if (c.grant) { const g = grant(r, c.grant.source, c.grant.kind); g.until = later(g.until, c.grant.until); g.ended = earlier(g.ended, c.grant.ended); }
-		return { rows: next, stored: true };
+		const conflicts: string[] = [];
+		const elsewhere = c.customer && next.find((x) => x !== r && x.customers.includes(c.customer!));
+		if (elsewhere) conflicts.push(`customer ${c.customer} is also linked to another reader`);
+		else if (c.customer && !r.customers.includes(c.customer)) r.customers.push(c.customer);
+		if (c.grant) {
+			if (next.some((x) => x !== r && x.grants.some((g) => g.source === c.grant!.source))) conflicts.push(`${c.grant.source} was started by another reader's checkout; credited to nobody`);
+			else { const g = grant(r, c.grant.source, c.grant.kind); g.until = later(g.until, c.grant.until); g.ended = earlier(g.ended, c.grant.ended); }
+		}
+		return { rows: next, stored: true, ...(conflicts.length ? { conflict: conflicts.join('; ') } : {}) };
 	}
 	if (c.do === 'extend' || c.do === 'end') {
-		const r = next.find((x) => x.customers.includes(c.customer));
+		// the reader whose checkout started this subscription; until that checkout arrives, Stripe retries
+		const r = next.find((x) => x.grants.some((g) => g.source === c.source && g.kind === 'subscription'));
 		if (!r) return { rows: next, stored: false };
 		const g = grant(r, c.source, 'subscription');
 		if (c.do === 'extend') g.until = later(g.until, c.until); else g.ended = earlier(g.ended, c.at);

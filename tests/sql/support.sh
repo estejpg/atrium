@@ -24,7 +24,7 @@ check "an earlier supporter date survives the change" "$(until_of $U)" "2027-06-
 run -d t_support -c "select entitlement_link('evt_1', '$U', 'cus_new', 'cs_1', 'one_time', '2027-03-01')"
 check "and survives the next event, a shorter grant" "$(until_of $U)" "2027-06-01"
 run -d t_support -c "select entitlement_extend('evt_2', 'cus_old', 'sub_old', '2027-09-01')"
-check "the old customer still counts" "$(until_of $U)" "2027-09-01"
+check "the old subscription's renewal still finds its reader" "$(until_of $U)" "2027-09-01"
 run -d t_support -f "$SQL"
 check "running the file again changes nothing" "$(until_of $U)" "2027-09-01"
 
@@ -43,17 +43,42 @@ run -d t_support -c "select entitlement_link('e7', '$U', 'cus_A', 'cs_9', 'one_t
 check "cancelling a subscription leaves a one-time grant alone" "$(until_of $U)" "2027-12-30"
 run -d t_support -c "select entitlement_link('e7', '$U', 'cus_A', 'cs_9', 'one_time', '2028-12-30')"
 check "an event id already handled is skipped" "$(until_of $U)" "2027-12-30"
-check "an invoice for an unknown customer asks Stripe to retry" "$(q -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')")" "f"
+check "an invoice for a subscription no checkout started asks Stripe to retry" "$(q -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')")" "f"
+run -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')"
+check "...and is noted once, so it isn't lost silently if Stripe gives up" "$(q -d t_support -c "select count(*) from public.stripe_conflicts where detail like 'no checkout has started sub_x%'")" "1"
 run -d t_support -c "select entitlement_link('e10', '$V', 'cus_A', 'sub_V', 'subscription', null)"
 check "a customer isn't moved to another account" "$(q -d t_support -c "select user_id from public.stripe_customers where customer = 'cus_A'")" "$U"
 check "readers can't call the functions" "$(q -d t_support -c "select has_function_privilege('authenticated', 'public.entitlement_extend(text,text,text,timestamptz)', 'execute')")" "f"
 run -d t_support -c "grant select on public.entitlements to authenticated"   # as Supabase grants by default
 check "readers see only their own row" "$(q -d t_support -c "set role authenticated" -c "set request.jwt.claim.sub = '$V'" -c "select string_agg(user_id::text, ',') from public.entitlements")" "$V"
 
+echo "== one Stripe customer paying for two readers (synthetic)"
+for order in U-first V-first invoices-first; do
+  fresh
+  run -d t_support -c "insert into auth.users values ('$U'), ('$V')" -f "$SQL"
+  coU="select entitlement_link('s1', '$U', 'cus_shared', 'sub_U', 'subscription', null)"
+  coV="select entitlement_link('s2', '$V', 'cus_shared', 'sub_V', 'subscription', null)"
+  payU="select entitlement_extend('s3', 'cus_shared', 'sub_U', '2027-01-28')"
+  payV="select entitlement_extend('s4', 'cus_shared', 'sub_V', '2027-02-27')"
+  endV="select entitlement_end('s5', 'cus_shared', 'sub_V', '2027-01-05')"
+  case $order in
+    U-first) run -d t_support -c "$coU" -c "$coV" -c "$payU" -c "$payV" -c "$endV" ;;
+    V-first) run -d t_support -c "$coV" -c "$coU" -c "$payU" -c "$payV" -c "$endV" ;;
+    # Stripe retries a refused invoice; here it is sent again after both checkouts
+    invoices-first) run -d t_support -c "$payU" -c "$payV" -c "$endV" -c "$coU" -c "$coV" -c "$payU" -c "$payV" -c "$endV" ;;
+  esac
+  check "$order: the first reader gets their own subscription only" "$(until_of $U)" "2027-01-28"
+  check "$order: the second reader gets theirs, capped by its cancellation" "$(until_of $V)" "2027-01-05"
+  check "$order: the shared customer is noted for review" "$(q -d t_support -c "select count(*) from public.stripe_conflicts where detail like 'customer cus_shared%'")" "1"
+done
+run -d t_support -c "select entitlement_link('s6', '$V', 'cus_shared', 'sub_U', 'subscription', null)" -c "select entitlement_extend('s7', 'cus_shared', 'sub_U', '2027-06-01')"
+check "a subscription claimed by a second reader's checkout is credited to nobody else" "$(until_of $V)" "2027-01-05"
+check "...and is noted for review" "$(q -d t_support -c "select count(*) from public.stripe_conflicts where detail like 'sub_U was started%'")" "1"
+
 echo "== two events for one reader at the same moment"
 fresh
 run -d t_support -c "insert into auth.users values ('$U')" -f "$SQL"
-run -d t_support -c "select entitlement_link('c0', '$U', 'cus_1', null, null, null)"
+run -d t_support -c "select entitlement_link('c0', '$U', 'cus_1', 'sub_1', 'subscription', null)" -c "select entitlement_link('c0b', '$U', 'cus_1', 'sub_2', 'subscription', null)" -c "select entitlement_link('c0c', '$U', 'cus_1', 'sub_3', 'subscription', null)"
 # the first holds its transaction open after writing a long subscription grant
 q -d t_support -c "begin" -c "select entitlement_extend('c1', 'cus_1', 'sub_1', '2027-12-01')" -c "select pg_sleep(3)" -c "commit" > /dev/null &
 sleep 1
@@ -61,7 +86,7 @@ sleep 1
 run -d t_support -c "select entitlement_link('c2', '$U', 'cus_1', 'cs_1', 'one_time', '2027-03-01')"
 wait
 check "the later end of both grants wins, whichever finishes first" "$(until_of $U)" "2027-12-01"
-check "both grants are stored" "$(q -d t_support -c "select count(*) from public.entitlement_grants where user_id = '$U'")" "2"
+check "both grants are stored" "$(q -d t_support -c "select count(*) from public.entitlement_grants where user_id = '$U' and source in ('sub_1', 'cs_1') and paid_until is not null")" "2"
 # the same with two invoices for two subscriptions, which take no lock of their own before writing
 q -d t_support -c "begin" -c "select entitlement_extend('c3', 'cus_1', 'sub_2', '2028-06-01')" -c "select pg_sleep(3)" -c "commit" > /dev/null &
 sleep 1

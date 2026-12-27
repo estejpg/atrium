@@ -17,8 +17,9 @@ drop policy if exists "read own entitlement" on public.entitlements;
 create policy "read own entitlement" on public.entitlements for select using (user_id = auth.uid());
 
 -- Every Stripe customer a reader's checkouts made. Payment Links can make a new customer for
--- each checkout, so one reader can have several. A customer stays with the first account it
--- was linked to.
+-- each checkout, so one reader can have several. Nothing is credited by customer: invoices and
+-- cancellations go to the reader whose checkout started the subscription. A customer seen on a
+-- second reader's checkout stays with the first and is noted in stripe_conflicts.
 create table if not exists public.stripe_customers (
   customer text primary key,
   user_id uuid not null references auth.users on delete cascade
@@ -36,6 +37,18 @@ create table if not exists public.entitlement_grants (
 alter table public.entitlement_grants drop constraint if exists entitlement_grants_kind_check;
 alter table public.entitlement_grants add constraint entitlement_grants_kind_check check (kind in ('subscription', 'one_time', 'legacy'));
 alter table public.entitlement_grants enable row level security;   -- no policy: only the webhook
+-- a subscription or a one-time checkout belongs to one reader only
+create unique index if not exists entitlement_grants_one_reader on public.entitlement_grants (source) where kind <> 'legacy';
+
+-- What couldn't be credited to one reader without guessing, kept for someone to look at.
+create table if not exists public.stripe_conflicts (
+  id bigint generated always as identity primary key,
+  event text,
+  user_id uuid references auth.users on delete set null,
+  detail text not null,
+  noted_at timestamptz not null default now()
+);
+alter table public.stripe_conflicts enable row level security;     -- no policy: only the webhook
 
 -- Event ids already stored, so a repeated delivery is skipped. Stripe retries for up to 3 days, so
 -- rows older than that could be cleared on a schedule; nothing clears them yet.
@@ -45,11 +58,17 @@ create table if not exists public.stripe_events (
 );
 alter table public.stripe_events enable row level security;        -- no policy: only the webhook
 
--- Bringing older rows over, from the first draft (one date and one customer per reader). A date
--- already given becomes a 'legacy' grant, so recomputing from grants can't take it away, and the
--- customer moves to stripe_customers. Then the old columns go.
+-- Bringing older rows over, from the first draft (one date, one customer and one subscription per
+-- reader). A date already given becomes a 'legacy' grant, so recomputing from grants can't take it
+-- away; the customer moves to stripe_customers; the subscription becomes that reader's grant, so its
+-- renewals and cancellation still find them. Then the old columns go.
 do $$
 begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'entitlements' and column_name = 'stripe_subscription') then
+    insert into public.entitlement_grants (user_id, source, kind)
+      select user_id, stripe_subscription, 'subscription' from public.entitlements where stripe_subscription is not null
+      on conflict do nothing;
+  end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'entitlements' and column_name = 'stripe_customer') then
     insert into public.stripe_customers (customer, user_id)
       select stripe_customer, user_id from public.entitlements where stripe_customer is not null
@@ -59,7 +78,6 @@ begin
   insert into public.entitlement_grants (user_id, source, kind, paid_until)
     select e.user_id, 'legacy', 'legacy', e.supporter_until from public.entitlements e
      where e.supporter_until is not null
-       and not exists (select 1 from public.entitlement_grants g where g.user_id = e.user_id)
     on conflict (user_id, source) do nothing;
   alter table public.entitlements drop column if exists stripe_subscription;
 end $$;
@@ -91,26 +109,42 @@ begin
   perform public.lock_reader(p_user);
   if p_event is not null and exists (select 1 from public.stripe_events where id = p_event) then return; end if;
   if p_customer is not null then
-    insert into public.stripe_customers (customer, user_id) values (p_customer, p_user) on conflict (customer) do nothing;
+    if exists (select 1 from public.stripe_customers where customer = p_customer and user_id <> p_user) then
+      insert into public.stripe_conflicts (event, user_id, detail) values (p_event, p_user, 'customer ' || p_customer || ' is also linked to another reader');
+    else
+      insert into public.stripe_customers (customer, user_id) values (p_customer, p_user) on conflict (customer) do nothing;
+    end if;
   end if;
   if p_source is not null then
-    insert into public.entitlement_grants (user_id, source, kind, paid_until) values (p_user, p_source, p_kind, p_until)
-    on conflict (user_id, source) do update set paid_until = greatest(entitlement_grants.paid_until, excluded.paid_until);
+    if exists (select 1 from public.entitlement_grants where source = p_source and user_id <> p_user) then
+      -- fail closed: credited to nobody, kept for review
+      insert into public.stripe_conflicts (event, user_id, detail) values (p_event, p_user, p_source || ' was started by another reader''s checkout; credited to nobody');
+    else
+      insert into public.entitlement_grants (user_id, source, kind, paid_until) values (p_user, p_source, p_kind, p_until)
+      on conflict (user_id, source) do update set paid_until = greatest(entitlement_grants.paid_until, excluded.paid_until);
+    end if;
   end if;
   perform public.refresh_supporter(p_user);
   if p_event is not null then insert into public.stripe_events (id) values (p_event) on conflict do nothing; end if;
 end $$;
 
--- invoice.paid: the subscription's grant runs to the end of the paid period. False if no account
--- has this customer yet, so the webhook answers 409 and Stripe retries.
+-- invoice.paid: the subscription's grant runs to the end of the paid period. False if no checkout
+-- has started this subscription yet, so the webhook answers 409 and Stripe retries.
 drop function if exists public.entitlement_extend(text, timestamptz);
 drop function if exists public.entitlement_extend(text, timestamptz, text);
 create or replace function public.entitlement_extend(p_event text, p_customer text, p_source text, p_until timestamptz)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare u uuid;
 begin
-  select user_id into u from public.stripe_customers where customer = p_customer;
-  if u is null then return false; end if;
+  -- the reader whose checkout started this subscription, never whoever has the customer
+  select user_id into u from public.entitlement_grants where source = p_source and kind = 'subscription';
+  if u is null then
+    -- noted once per event, so that one Stripe stops retrying is still visible
+    insert into public.stripe_conflicts (event, detail)
+      select p_event, 'no checkout has started ' || p_source || ' yet; Stripe was asked to retry'
+       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no checkout has started%');
+    return false;
+  end if;
   perform public.lock_reader(u);
   if p_event is not null and exists (select 1 from public.stripe_events where id = p_event) then return true; end if;
   insert into public.entitlement_grants (user_id, source, kind, paid_until) values (u, p_source, 'subscription', p_until)
@@ -121,15 +155,22 @@ begin
 end $$;
 
 -- customer.subscription.deleted: that subscription's grant ends when it ended. Other grants are
--- untouched. False if no account has this customer yet (Stripe retries).
+-- untouched. False if no checkout has started this subscription yet (Stripe retries).
 drop function if exists public.entitlement_end(text, timestamptz);
 drop function if exists public.entitlement_end(text, timestamptz, text);
 create or replace function public.entitlement_end(p_event text, p_customer text, p_source text, p_at timestamptz)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare u uuid;
 begin
-  select user_id into u from public.stripe_customers where customer = p_customer;
-  if u is null then return false; end if;
+  -- the reader whose checkout started this subscription, never whoever has the customer
+  select user_id into u from public.entitlement_grants where source = p_source and kind = 'subscription';
+  if u is null then
+    -- noted once per event, so that one Stripe stops retrying is still visible
+    insert into public.stripe_conflicts (event, detail)
+      select p_event, 'no checkout has started ' || p_source || ' yet; Stripe was asked to retry'
+       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no checkout has started%');
+    return false;
+  end if;
   perform public.lock_reader(u);
   if p_event is not null and exists (select 1 from public.stripe_events where id = p_event) then return true; end if;
   insert into public.entitlement_grants (user_id, source, kind, ended_at) values (u, p_source, 'subscription', p_at)
