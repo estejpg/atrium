@@ -14,6 +14,7 @@
     "prebuild": "python3 -B pipeline/review.py --generated",
     "predev": "python3 -B pipeline/review.py",
     "prepreview": "python3 -B pipeline/review.py",
+    "pretest": "python3 -B tests/vercel_ignore.py",
     "test:browser": "node tests/browser.cjs && node tests/catalog.cjs"
   },
   "devDependencies": {
