@@ -1,0 +1,36 @@
+name: Propose a text
+description: Suggest a work or an edition for the library
+title: "Text: "
+labels: ["text-candidate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A text goes in only once its printed edition is out of copyright where Atrium is offered, a scan of that edition can be cited, and its digital copy has been collated against the scan word for word. See docs/EDITORIAL.md.
+  - type: input
+    id: work
+    attributes:
+      label: Work
+      placeholder: The Westminster Confession of Faith
+    validations:
+      required: true
+  - type: input
+    id: edition
+    attributes:
+      label: Edition or translation, with year
+      placeholder: Schaff, Creeds of Christendom, vol. 3, 1877
+    validations:
+      required: true
+  - type: input
+    id: scan
+    attributes:
+      label: A page scan of that edition, if you know one
+      placeholder: https://archive.org/details/…
+  - type: input
+    id: digital
+    attributes:
+      label: A digital text of it, if you know one
+  - type: textarea
+    id: why
+    attributes:
+      label: Why readers would want it

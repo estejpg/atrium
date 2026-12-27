@@ -6,6 +6,7 @@
 	import Prefs from '#lib/ui/Prefs.svelte';
 	import Passage from '#lib/ui/Passage.svelte';
 	import Colophon from '#lib/ui/Colophon.svelte';
+	import Preview from '#lib/ui/Preview.svelte';
 	import { prefs, keepPlace, keepChoice, choice } from '#lib/prefs.svelte.ts';
 	import { study, showPeek, hidePeek, leavePeek, ui, say } from '#lib/study.svelte.ts';
 	import { libMarks, setLib, hueName, type LibMark } from '#lib/marks.svelte.ts';
@@ -16,6 +17,7 @@
 	const texts = $derived(full.editions.filter((e) => e.kind !== 'notes'));
 	const here = $derived([...main.up.filter((u) => u.short).map((u) => u.label), pageName(w, main)].filter(Boolean).join(', '));
 	const title = $derived(main.title || (w.n === 1 ? w.title : main.label));
+	const named = $derived([title, w.n === 1 || !main.title ? '' : here, w.n === 1 ? w.author : w.title].filter(Boolean).join(' · '));
 	/** The edition's own heading, where it only says again what the title of the page says: the title stands for it. */
 	const same = $derived.by(() => { const b = main.blocks[0]; return b?.k === 'h' && !(b.n && b.t) && [title, main.label].includes(plain(b.t || b.n || '')) ? b : undefined; });
 	const body = $derived(same ? main.blocks.slice(1) : main.blocks);
@@ -152,9 +154,10 @@
 </script>
 
 <svelte:head>
-	<title>{[title, w.n === 1 || !main.title ? '' : here, w.n === 1 ? w.author : w.title].filter(Boolean).join(' · ')} · Atrium</title>
+	<title>{named} · Atrium</title>
 	<meta name="description" content="{placeName(w, main)}{main.title ? `: ${main.title}` : ''}. {ed.title}, {ed.by}, {ed.year}." />
 </svelte:head>
+<Preview title={named} text={body.filter((b) => b.k !== 'h').map((b) => plain(b.t ?? '')).join(' ')} />
 <svelte:window onkeydown={keys} />
 
 {#snippet handle(b: Block, first: boolean)}

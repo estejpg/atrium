@@ -184,7 +184,7 @@
 					{#each near as m (m.id)}<li><a class="plain" href={href(m.slug, m.c, m.vs[0], m.vs.at(-1))}>Note on {cite(book, m.c, m.vs)}</a><p>{m.note}</p></li>{/each}
 				</ul>
 			{/if}
-			<p class="quiet hint">Shift-click a verse number to select a range. <kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
+			<p class="quiet hint">Shift-click a verse number to select a range. {#if vs.length === 1 && !book.canon}<kbd>W</kbd> goes to its words, where the arrow keys move and <kbd>Enter</kbd> studies one. {/if}<kbd>B</kbd> bookmarks, <kbd>N</kbd> writes a note. <a class="plain" href="/notes">Your notes</a></p>
 		</div>
 		{#if words.length && !book.canon}
 			<section>
@@ -242,6 +242,11 @@
 		<section>
 			<h3 class="lit"><span class="sprite lamp" style="--z:3" aria-hidden="true"></span>Study</h3>
 			{#if book.canon}<p class="quiet">Choose a verse number to save a mark or copy a reference.</p>{:else}<p class="quiet">Choose a verse number for its cross-references and words, or any word for the {original} behind it, its forms and every place it occurs.</p>{/if}
+		</section>
+		<section>
+			<h3>On paper</h3>
+			<p class="quiet">The chapter in two columns, with its notes and your highlights, in the view you are reading. Choose Save as PDF in the print window for a file.</p>
+			<p><button class="btn" onclick={() => print()}><Icon name="download" size={14} />Print or save as PDF</button></p>
 		</section>
 	{/if}
 	<footer class="ed">
