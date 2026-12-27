@@ -9,7 +9,8 @@ These editions are drafts. What the importer does to the transcription, and only
   * a breathing mark typed to mark elision (καθ̓, παῤ, δἰ, ἵν᾽) is an apostrophe (καθ’, παρ’, δι’, ἵν’);
   * Greek typed in Beta Code inside a note (qeo/s) is turned into Greek letters (θεός) where the word carries a Beta Code mark;
   * Lake's footnotes become notes n1, n2 … and his marginal Scripture references notes m1, m2 …, as in didache.py.
-Everything else is as transcribed. The Didache's 13 pages held 71 slips (see didache.py), so expect slips here: every work
+Everything else is as transcribed, apart from slips read on the page, which come from a private file
+(private/corrections/<work>.json, kept out of Git; see pipeline/library/private.py). The Didache's 13 pages held 71 slips (see didache.py), so expect slips here: every work
 stays held until it has been read against the printed page. Some Greek in the notes is still in Beta Code.
 
 Licence: Esteban allowed CC BY-SA 4.0 for these transcriptions on 26 December 2026; each edition says so and credits the project.
@@ -22,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib import RAW, checked, esc, get, nfc, save, source  # noqa: E402
+from private import Fix, available, corrections, drop  # noqa: E402
 
 COMMIT = '7d1ceb0a8849a07f79705836bd573917432bd173'
 NS = '{http://www.tei-c.org/ns/1.0}'
@@ -72,10 +74,8 @@ SAMPLES = {
     'polycarp-philippians': [('1', 's2', 282), ('8', 's1', 292)],
     'barnabas': [('2', 's10', '344, first half'), ('7', 's3', 364)],
 }
-# What those passages showed, as transcribed -> as printed.
-CORRECTIONS = {
-    ('ignatius', 'ephesians-8', 's1'): [('βασανίσαι ἄρα', 'βασανίσαι, ἄρα')],
-}
+# What those readings showed is kept privately, in private/corrections/<work>.json (pipeline/library/private.py).
+UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
 MARGIN = re.compile(r'^(?:cf\.\s*)?(?:[IV]+\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
 BETA = re.compile(r'[a-z]+[/\\=)(]|[)(][a-z]')
 
@@ -175,9 +175,9 @@ def chapters(path):
     return out, heads
 
 
-def build(wid, w):
+def build(wid, w, fix=Fix()):
     rows, heads = chapters(RAW / 'first1k' / Path(w['file']).name)
-    pages, toc, groups, beta, odd, latins = [], [], {}, 0, [], []
+    pages, toc, groups, beta, odd, latins, used = [], [], {}, 0, [], [], set()
     for letter, ch, secs in rows:
         page_id = (LETTERS[letter][0] + '-' if letter else '') + pid(ch)
         blocks, notes, m, n = [], {}, 0, 0
@@ -206,9 +206,9 @@ def build(wid, w):
             text = re.sub(NOTE, lambda _: f'<a data-n="{next(it)}"></a>', text)
             text = re.sub(r'(</a>)(?=<span|[^\s<,.;·)\]])', r'\1 ', text)
             bid = f's{s}' if s else f'p{i}'
-            for old, new in CORRECTIONS.get((wid, page_id, bid), []):
+            for old, new in fix.text.get((page_id, bid), []):
                 if old not in text: raise SystemExit(f'{wid} {page_id} {bid}: {old!r} is not in the transcription')
-                text = text.replace(old, new)
+                text = text.replace(old, new); used.add((page_id, bid, old))
             block = {'k': 'p', 'id': bid, 't': text}
             if s: block['n'] = s
             if pg: block['pg'] = pg
@@ -221,6 +221,8 @@ def build(wid, w):
             groups.setdefault(letter, {'label': LETTERS[letter][1], 'short': LETTERS[letter][1].replace('To the ', '').replace('To ', ''), 'kids': []})['kids'].append(node)
         else: toc.append(node)
     if groups: toc = list(groups.values())
+    missing = {(p, b, o) for (p, b), xs in fix.text.items() for o, _ in xs} - used
+    if missing: raise SystemExit(f'{wid}: corrections not applied: {sorted(missing)}')
     return pages, toc, beta, odd, latins
 
 
@@ -236,13 +238,15 @@ def main(want):
                f"https://github.com/OpenGreekAndLatin/First1KGreek/blob/{COMMIT}/data/{w['file']}", [(url, path)],
                note='First Thousand Years of Greek project (Perseus, Leipzig); the licence is stated in the file’s header. Not yet read against the printed page.',
                status='checking')
-        pages, toc, beta, odd, latins = build(wid, w)
+        fix = corrections(wid)
+        pages, toc, beta, odd, latins = build(wid, w, fix)
         gaps = [('Only ' + str(len(SAMPLES[wid])) + ' passages have been read against the printed page' if wid in SAMPLES else 'Not yet read against the printed page')
                 + ': expect slips of accent, breathing, punctuation and the numbers of Scripture references, as in the Didache.',
                 'Marginal references stand where the transcription put them, which is near the line Lake prints them beside.']
         if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter, '
                                'which leaves the transcriber’s own slips and has not been read against the page: ' + '; '.join(latins))
         if beta: gaps.append(f'{beta} notes still hold Greek typed in Beta Code.')
+        if not available(): gaps.append(UNREAD)
         if odd: gaps.append('Sections that do not run in order, as transcribed: ' + '; '.join(odd[:6]) + ('…' if len(odd) > 6 else ''))
         work = {
             'id': wid, 'title': w['title'], 'short': w['short'], 'aka': w['aka'], 'author': w['author'], 'date': w['date'], 'year': w['year'],
@@ -257,6 +261,7 @@ def main(want):
                 'status': 'held', 'gaps': gaps, 'checks': [],
             }],
         }
+        if fix: work['editions'][0]['corrections'] = fix.record()
         save(work, {'lake-grc': pages})
         if wid in SAMPLES and not (Path(__file__).resolve().parents[3] / 'data/library/sources/lake-1912-scan.json').exists():
             source('lake-1912-scan', 'Lake 1912 · page scans', 'Page images of the first printing, read beside the Greek', VOL1,
@@ -266,8 +271,10 @@ def main(want):
         sections = sum(1 for p in pages for b in p['blocks'] if b['k'] == 'p')
         checked(wid, 'lake-grc', 'structure', 'First1KGreek chapters and sections', match=sections, of=sections, unit='sections',
                 note=f'{len(pages)} pages; ' + ('sections run in order in every chapter' if not odd else f'{len(odd)} chapters with sections out of order, listed in gaps'))
-        if wid in SAMPLES:
-            fixed = sum(1 for k in CORRECTIONS if k[0] == wid)
+        if wid in SAMPLES and not available():
+            drop(wid, 'lake-grc', 'scan-sample')
+        elif wid in SAMPLES:
+            fixed = len(fix.text)
             checked(wid, 'lake-grc', 'scan-sample', 'Lake 1912, vol. I', SCAN, match=len(SAMPLES[wid]) - fixed, of=len(SAMPLES[wid]), unit='passages',
                     note='Read on 26 December 2026 at pp. ' + ', '.join(str(x[2]) for x in SAMPLES[wid]) + (f'; {fixed} held a slip, corrected here' if fixed else '; no difference found'),
                     passages=[f'{a}#{b}' for a, b, _ in SAMPLES[wid]])

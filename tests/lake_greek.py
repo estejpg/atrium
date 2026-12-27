@@ -1,5 +1,7 @@
 """The Apostolic Fathers importer, on synthetic inputs only. No network or saved editions."""
 import io
+import os
+import unittest.mock
 import sys
 import unittest
 from pathlib import Path
@@ -7,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'pipeline' / sub) for sub in ('library', 'library/importers')]
 import lake  # noqa: E402
+import private  # noqa: E402
 
 TEI = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><pb n="172"/>'
        '<div type="textpart" subtype="epistle" n="1"><head>ΠΡΟΣ ΕΦΕΣΙΟΥΣ</head>'
@@ -41,6 +44,13 @@ class Importer(unittest.TestCase):
         word = 'σε#3υιμινι'.replace('#3', 'q').translate(lake.LATIN)
         self.assertEqual(word, 'sequimini')
         self.assertEqual('Ωαλεντε θυι ξοντριστατυς'.translate(lake.LATIN), 'Valente qui contristatus')
+
+
+    def test_corrections_are_not_in_the_importer(self):
+        self.assertFalse(hasattr(lake, 'CORRECTIONS'))
+        with unittest.mock.patch.dict(os.environ, {'ATRIUM_PRIVATE': '/nonexistent'}):
+            self.assertFalse(private.available())
+            self.assertFalse(private.corrections('ignatius'))
 
 
 if __name__ == '__main__':
