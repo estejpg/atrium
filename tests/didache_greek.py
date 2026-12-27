@@ -5,11 +5,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'pipeline' / sub) for sub in ('library', 'library/importers', '')]
 import didache  # noqa: E402
+import private  # noqa: E402
 import review  # noqa: E402
 
 TEI = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><pb n="308"/>'
@@ -38,13 +40,34 @@ class Importer(unittest.TestCase):
         self.assertTrue(didache.FOOTNOTE.match('C reads σύ'))
         self.assertTrue(didache.FOOTNOTE.match('<span lang="grc">ἡμῶν</span> C.'))
 
-    def test_every_correction_changes_something(self):
-        for where, pairs in didache.TEXT.items():
-            for old, new in pairs:
-                self.assertNotEqual(old, new, where)
-        for old, new in didache.NOTES.items():
-            self.assertNotEqual(old, new, old)
+    def test_corrections_come_from_the_private_folder(self):
+        folder = Path(tempfile.mkdtemp())
+        try:
+            (folder / 'corrections').mkdir()
+            (folder / 'corrections/didache.json').write_text(json.dumps({
+                'work': 'didache', 'text': [{'page': '1', 'block': 's1', 'from': 'δύο εἰσί', 'to': 'δύο εἰσί,'}],
+                'notes': [{'from': 'The editors usually emend.', 'to': 'Editors usually emend.'}],
+                'margins': [{'page': '1', 'block': 's2', 'add': ['Mt. 5, 5']}]}))
+            with unittest.mock.patch.dict('os.environ', {'ATRIUM_PRIVATE': str(folder)}):
+                fix = private.corrections('didache')
+            self.assertTrue(fix)
+            self.assertEqual(fix.record()['text'], 1)
+            out = didache.pages(self.rows, fix)[0]
+            self.assertIn('δύο εἰσί,·', out['blocks'][1]['t'])
+            self.assertEqual(sorted(out['notes'].values()), ['Editors usually emend.', 'Mt. 5, 5', 'Mt. 7, 12'])
+            self.assertTrue(out['blocks'][2]['t'].startswith('<a data-n="m2"></a>'))
+        finally:
+            shutil.rmtree(folder)
 
+    def test_without_the_file_the_transcription_stands(self):
+        with unittest.mock.patch.dict('os.environ', {'ATRIUM_PRIVATE': '/nonexistent'}):
+            fix = private.corrections('didache')
+        self.assertFalse(fix)
+        self.assertIsNone(fix.record())
+        self.assertIn('δύο εἰσί·', didache.pages(self.rows, fix)[0]['blocks'][1]['t'])
+
+    def test_the_private_folder_stays_out_of_git(self):
+        self.assertIn('/private/', (ROOT / '.gitignore').read_text().split())
 
 class Gate(unittest.TestCase):
     def setUp(self):
