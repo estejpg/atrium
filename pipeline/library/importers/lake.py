@@ -54,7 +54,7 @@ WORKS = {
     'barnabas': dict(file='tlg1216/tlg001/tlg1216.tlg001.opp-grc1.xml', title='Epistle of Barnabas', short='Barnabas',
                      aka=['Barnabas', 'Pseudo-Barnabas'], author=None, date='about 70–135', year=130, vol=VOL1,
                      about='A treatise in letter form that reads the Law as pointing to Christ, ending with the Two Ways.',
-                     greek='Βαρνάβα ἐπιστολή'),
+                     greek='Βαρνάβα ἐπιστολή', aleph=True),
     'martyrdom-of-polycarp': dict(file='tlg1484/tlg001/tlg1484.tlg001.1st1K-grc1.xml', title='Martyrdom of Polycarp', short='Martyrdom of Polycarp',
                                   aka=['Martyrium Polycarpi'], author=None, date='about 156', year=156, vol=VOL2,
                                   about='The church of Smyrna’s account of the arrest, trial and death of its bishop Polycarp, the oldest Christian martyr story outside the New Testament.',
@@ -78,15 +78,16 @@ SAMPLES = {
 FULL = {
     'polycarp-philippians': ('pp. 282–300', '27 December 2026'),
     '2-clement': ('pp. 128–162', '27 December 2026'),
+    'barnabas': ('pp. 340–408', '27 December 2026'),
 }
 UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
-MARGIN = re.compile(r'^(?:\?\s*)?(?:[Cc]f\.\s*)?(?:(?:[IV]+|[1-4])\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
-BETA = re.compile(r'[a-z]+[/\\=)(]|[)(][a-z]')
+MARGIN = re.compile(r'^(?:\?\s*)?(?:[Cc]f\.\s*)?(?:(?:[IV]+\.?|[1-4])\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
+BETA = re.compile(r'\*[a-z]|[a-z][/\\=|]|[aehiouwr][)(][a-z]')   # Beta Code left over; an English bracket, as in “(healings)”, is not
 
 
 BETA_LETTERS = dict(zip('abgdezhqiklmncoprstufxywv', 'αβγδεζηθικλμνξοπρστυφχψωϝ'))
 BETA_MARKS = {')': '\u0313', '(': '\u0314', '/': '\u0301', '\\': '\u0300', '=': '\u0342', '|': '\u0345', '+': '\u0308'}
-BETA_WORD = re.compile(r"(?<![\w*(])[a-z]*[aehiouwr][)(/\\=|+]+(?:[a-z]*[aehiouwr][)(/\\=|+]+)*[a-z]*|\*[)(/\\=|+]+(?:[a-z]*[aehiouwr][)(/\\=|+]+)*[a-z]*")
+BETA_WORD = re.compile(r"(?<![\w*(])[a-z]*[aehiouwr][)(/\\=|+]+(?:[a-z]*[aehiouwr][)(/\\=|+]+)*[a-z]*|\*[)(/\\=|+]+(?:[a-z]*[aehiouwr][)(/\\=|+]+)*[a-z]*|\*[a-z]*[aehiouwr][)(/\\=|+]+(?:[a-z]*[aehiouwr][)(/\\=|+]+)*[a-z]*")
 
 
 def unbeta(word):
@@ -204,6 +205,7 @@ def build(wid, w, fix=Fix()):
             for note in added + found:
                 note = greek_notes(note.replace('#3', 'q'))
                 if note in fix.notes: note = fix.notes[note]; notes_used.add(note)
+                elif 'aleph' in w: note = re.sub(r'(?<![A-Za-z])N(?![a-z])', 'ℵ', note)   # the transcriber's N for Lake's ℵ
                 if MARGIN.match(note) and len(note) < 90: m += 1; key = f'm{m}'
                 else: n += 1; key = f'n{n}'
                 beta += bool(BETA.search(note))
@@ -257,7 +259,7 @@ def main(want):
         if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter'
                                + (' and then read against the page: ' if read_all else ', which leaves the transcriber’s own slips and has not been read against the page: ') + '; '.join(latins))
         if read_all: gaps.append('Lake’s marginal “?”, which marks a quotation whose source he could not name, is not reproduced where it stands alone.')
-        if beta: gaps.append(f'{beta} notes still hold Greek typed in Beta Code.')
+        if beta: gaps.append(f'{beta} note still holds Greek typed in Beta Code.' if beta == 1 else f'{beta} notes still hold Greek typed in Beta Code.')
         if not available(): gaps.append(UNREAD)
         if odd: gaps.append('Sections that do not run in order, as transcribed: ' + '; '.join(odd[:6]) + ('…' if len(odd) > 6 else ''))
         work = {

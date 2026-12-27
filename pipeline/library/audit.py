@@ -26,10 +26,12 @@ MISREAD = {'en': set('tbe tlie tiie thc tho tne aud wbich wliich whieh wbo liis 
            'la': set('quse quee bsec hsec hsc prse prre cnm sicnt autern antem snnt ctiam ctiarn enirn cx cst dc quarn secundnm'.split())}
 DOUBTFUL = {'en': set('modem arid tile comer clone'.split())}
 REPEATS = {'en': set('that had amen holy verily woe yea nay lord no very her him eloi eli rabbi hosanna ye you more many comfort'.split()),
-           'la': set('amen sanctus non se eum quid iam magis domine esse qui ex ita'.split())}
+           'la': set('amen sanctus non se eum quid iam magis domine esse qui ex ita'.split()),
+           'grc': set('αμην κυριε μωυση'.split())}   # accents dropped, as bare() leaves them
 HOST = re.compile(r'gutenberg|ccel\b|ethereal library|archive\.org|google|digiti[sz]ed by|wikisource|wikimedia|tertullian\.org|new advent|kevin knight|corpus thomisticum|https?:|www\.|\bhtml?\b|'
                   r'\be-?text\b|proofread|transcriber|all rights reserved|©|\bcopyright\b|click here|page \d+ of \d+|\[edit\]|back to top|\b(?:19[3-9]\d|20\d\d) (?:edition|printing)', re.I)
 ORDINAL = re.compile(r'^\d+(?:st|d|nd|rd|th|mo|vo|to|a|o|b|c|r|v|ff?|s|m|q|n|p|cm|sqq?|er?|es|do|no|um|am|ae|is?)$', re.I)
+SIGLA = re.compile(r'^ℵ[ᶜ]?[A-Z]+$')   # an editor's manuscript sigla run together: ℵC, ℵᶜG
 WORD = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*")
 ALIKE = [set(g) for g in ('ceo', 'nur', 'hbk', 'iltfj', 'mnw', 'sa', 'fs', 'vy', 'gqy')]
 
@@ -75,7 +77,7 @@ def in_block(lang, b, s, at, seen, out, sections=False):
     for m in HOST.finditer(s): add(90, 'words of a host or a late editor', *m.span())
     for m in WORD.finditer(s):
         w, low = m[0], m[0].lower()
-        if len({script(c) for c in w} - {None}) > 1: add(92, 'two scripts in one word', *m.span())
+        if len({script(c) for c in w} - {None}) > 1 and not SIGLA.match(w): add(92, 'two scripts in one word', *m.span())
         if re.search(r'\d', w) and re.search(r'[^\W\d_]', w) and not ORDINAL.match(w) and not re.match(r'^\d+[\-–]\w+$|^[A-Za-z]{1,2}\d+$', w): add(78, 'a digit inside a word', *m.span())
         if low in MISREAD.get(lang, ()): add(72, 'a common misreading', *m.span())
         elif low in DOUBTFUL.get(lang, ()): add(25, 'a word often misread', *m.span())
@@ -85,8 +87,8 @@ def in_block(lang, b, s, at, seen, out, sections=False):
         if bare(m[1]) not in REPEATS.get(lang, ()): add(68, 'a word twice', *m.span())
     for m in re.finditer(r'[^\W\d_]{2,}- [a-zà-ÿ]{2,}', s):
         if not re.match(r'\w+- (?:and|or|und|oder|et|en|of)\b', m[0]): add(74, 'a hyphen left at a line end', *m.span())
-    for m in re.finditer(r'[|\\~^_{}<>#]|(?<!\* )(?<!\*)\*(?! ?\*)|\ufffd|[\u0080-\u009f\ue000-\uf8ff]|&\w+;', s): add(80, 'a stray sign', *m.span())
-    for m in re.finditer(r'(?<=[^\W\d_])[,;:](?=[^\W\d_])|\s[,;:.!?](?!\.)(?=\s|$)|,,|;;|(?<!\.)\.\.(?!\.)|[,;:]\.|\.,(?=\s[A-Z])', s):
+    for m in re.finditer(r'[|\\~^_{}<>#]|(?<!\* )(?<![*ℵ])\*(?! ?\*)|\ufffd|[\u0080-\u009f\ue000-\uf8ff]|&\w+;', s): add(80, 'a stray sign', *m.span())
+    for m in re.finditer(r'(?<=[^\W\d_])[,;:](?=[^\W\d_])|(?<!\.)\s[,;:.!?](?!\.)(?! \.)(?=\s|$)|,,|;;|(?<!\.)\.\.(?!\.)|[,;:]\.|\.,(?=\s[A-Z])', s):
         if lang != 'fr' or m[0][:1] != ' ': add(46, 'odd punctuation', *m.span())
     for m in re.finditer(r'(?<=[a-z,;] )(?:[A-Z][A-Z .,’\']{9,}\d{1,4}|\d{1,4} [A-Z][A-Z .,’\']{9,})(?= [a-z])', s): add(88, 'a running head in the text', *m.span())
     for m in re.finditer(r'(?<=[a-z] )\d{1,4}(?= [a-z]{2,} [a-z])', s):

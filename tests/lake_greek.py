@@ -34,6 +34,8 @@ class Importer(unittest.TestCase):
     def test_beta_code_in_notes(self):
         self.assertEqual(lake.greek_notes('e)n h(mw=n qeo/s Sg, *)ihsou=s'), 'ἐν ἡμῶν θεός Sg, Ἰησοῦς')
         self.assertEqual(lake.greek_notes('(which omits v. 20) and A) B(c)'), '(which omits v. 20) and A) B(c)')
+        # a capital typed with its marks after the letter, as the transcriber often did
+        self.assertEqual(lake.greek_notes('τῷ *mwush=| NC; *xristo\\s υἱὸς *dauei/d; *a and *sg'), 'τῷ Μωυσῇ NC; Χριστὸς υἱὸς Δαυείδ; *a and *sg')
 
     def test_margins_and_footnotes(self):
         for note in ('Mt. 5, 5; Ps. 36, 11', 'I Pet. 1, 8', 'cf. Mt. 5, 23. 24', 'Cf. Phil. 4, 15', 'Barnabas iv. 9'):
