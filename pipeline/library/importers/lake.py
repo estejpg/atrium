@@ -80,6 +80,7 @@ FULL = {
     '2-clement': ('pp. 128–162', '27 December 2026'),
     'barnabas': ('pp. 340–408', '27 December 2026'),
     'ignatius': ('pp. 172–276', '27 December 2026'),
+    '1-clement': ('pp. 8–120', '27 December 2026'),
 }
 UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
 MARGIN = re.compile(r'^(?:\?\s*)?(?:[Cc]f\.\s*)?(?:(?:[IV]+\.?|[1-4])\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')

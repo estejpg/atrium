@@ -27,7 +27,7 @@ MISREAD = {'en': set('tbe tlie tiie thc tho tne aud wbich wliich whieh wbo liis 
 DOUBTFUL = {'en': set('modem arid tile comer clone'.split())}
 REPEATS = {'en': set('that had amen holy verily woe yea nay lord no very her him eloi eli rabbi hosanna ye you more many comfort'.split()),
            'la': set('amen sanctus non se eum quid iam magis domine esse qui ex ita'.split()),
-           'grc': set('αμην κυριε μωυση'.split())}   # accents dropped, as bare() leaves them
+           'grc': set('αμην κυριε μωυση οσον'.split())}   # accents dropped, as bare() leaves them
 HOST = re.compile(r'gutenberg|ccel\b|ethereal library|archive\.org|google|digiti[sz]ed by|wikisource|wikimedia|tertullian\.org|new advent|kevin knight|corpus thomisticum|https?:|www\.|\bhtml?\b|'
                   r'\be-?text\b|proofread|transcriber|all rights reserved|©|\bcopyright\b|click here|page \d+ of \d+|\[edit\]|back to top|\b(?:19[3-9]\d|20\d\d) (?:edition|printing)', re.I)
 ORDINAL = re.compile(r'^\d+(?:st|d|nd|rd|th|mo|vo|to|a|o|b|c|r|v|ff?|s|m|q|n|p|cm|sqq?|er?|es|do|no|um|am|ae|is?)$', re.I)
