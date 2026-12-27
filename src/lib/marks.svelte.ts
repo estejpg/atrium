@@ -1,11 +1,13 @@
 /* The reader's own bookmarks, highlights and notes. They are kept in this browser only
    (localStorage: small, synchronous, there offline), and can be exported and brought back.
    Every mark carries an id and the time of its last edit, so that two copies can be merged
-   without losing the newer one: the same rule will serve syncing between devices later. */
+   without losing the newer one: the same rule will serve syncing between devices later.
+   A removed mark leaves a tombstone in `marks.gone`, so that the removal wins too (see marks-core.ts). */
 import { bySlug } from './bible.ts';
 import { say } from './study.svelte.ts';
+import { FORMAT, VERSION, decode, encode, merge as mergeCore, prune, tombstone, type Kind, type Removed } from './marks-core.ts';
 
-export type Kind = 'bookmark' | 'highlight' | 'note';
+export type { Kind, Removed };
 export const HUES = [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['rose', 'Rose'], ['lilac', 'Lilac']] as const;
 export type Hue = (typeof HUES)[number][0];
 export const hueName = (h?: Hue) => HUES.find((x) => x[0] === h)?.[1] ?? '';
@@ -16,7 +18,7 @@ export type LibMark = { id: string; kind: Kind; work: string; page: string; at: 
 
 const KEY = 'atrium.marks';
 const NOTE_MAX = 20000;
-export const marks = $state({ list: [] as Mark[], lib: [] as LibMark[], ready: false, saved: true });
+export const marks = $state({ list: [] as Mark[], lib: [] as LibMark[], gone: [] as Removed[], ready: false, saved: true });
 
 /** A mark as it should be, or null: from storage, another tab or a file, nothing is taken on trust. */
 const valid = (m:any) => typeof m.id === 'string' && m.id.trim() && m.id.length <= 64 && Number.isSafeInteger(m.made) && Number.isSafeInteger(m.edited);
@@ -43,29 +45,46 @@ function cleanLib(m: any): LibMark | null {
 	return out;
 }
 const newId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+/** A tombstone as it should be: the place is checked as for a live mark, then its colour and words are dropped. */
+function cleanGone(m: any): Removed | null {
+	if (!m || typeof m !== 'object' || !Number.isSafeInteger(m.deleted) || m.deleted < 0) return null;
+	const live = m.work ? cleanLib({ ...m, hue: 'gold', note: '-' }) : clean({ ...m, hue: 'gold', note: '-' });
+	if (!live || live.id !== m.id) return null;
+	return tombstone(live, m.deleted);
+}
 
 type Both = { list: Mark[]; lib: LibMark[] };
+type All = Both & { gone: Removed[] };
 /** Both kinds are kept in one list, told apart by `work`. */
 const sort = (all: any[]): Both => ({ list: all.filter((m) => !m?.work).map(clean).filter(Boolean) as Mark[], lib: all.filter((m) => m?.work).map(cleanLib).filter(Boolean) as LibMark[] });
+const split = (all: (Mark | LibMark)[]): Both => ({ list: all.filter((m) => !('work' in m)) as Mark[], lib: all.filter((m) => 'work' in m) as LibMark[] });
 let locked = false;
-function read(): Both {
+function read(): All {
 	try {
-		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{"format":"atrium-marks","version":1,"marks":[]}');
-		if (raw.format !== 'atrium-marks' || raw.version !== 1 || !Array.isArray(raw.marks)) throw Error();
-		const out = sort(raw.marks);
-		if (out.list.length+out.lib.length !== raw.marks.length || new Set(raw.marks.map((m: Mark) => m.id)).size !== raw.marks.length) throw Error();
-		return out;
+		const { marks: live, removed } = decode(JSON.parse(localStorage.getItem(KEY) ?? `{"format":"${FORMAT}","version":${VERSION},"marks":[]}`));
+		const out = sort(live), gone = removed.map(cleanGone).filter(Boolean) as Removed[];
+		const ids = [...live, ...removed].map((m: any) => m?.id);
+		if (out.list.length + out.lib.length !== live.length || gone.length !== removed.length || new Set(ids).size !== ids.length) throw Error();
+		return { ...out, gone: prune(gone, Date.now()) };
 	} catch {
 		locked = true; marks.saved = false; say('Cannot read saved marks. Changes are blocked.');
-		return {list: marks.list, lib: marks.lib};
+		return { list: marks.list, lib: marks.lib, gone: marks.gone };
 	}
 }
 const everything = () => [...$state.snapshot(marks.list), ...$state.snapshot(marks.lib)];
+const tombstones = () => $state.snapshot(marks.gone) as Removed[];
+/** Leave a tombstone for each of these marks, in place of any older one. */
+function bury(ms: (Mark | LibMark)[], now = Date.now()) {
+	if (!ms.length) return;
+	const ids = new Set(ms.map((m) => m.id));
+	marks.gone = [...marks.gone.filter((g) => !ids.has(g.id)), ...ms.map((m) => tombstone($state.snapshot(m) as Mark | LibMark, now))];
+}
 let pending: ReturnType<typeof setTimeout> | null = null;
 function write() {
 	pending = null;
 	if (locked) return;
-	try { localStorage.setItem(KEY, JSON.stringify({ format: 'atrium-marks', version: 1, marks: everything() })); marks.saved = true; }
+	marks.gone = prune(marks.gone, Date.now());
+	try { localStorage.setItem(KEY, JSON.stringify(encode(everything(), tombstones()))); marks.saved = true; }
 	catch { if (marks.saved) say('Could not save on this device: its storage may be full or switched off'); marks.saved = false; }
 }
 /** Saved a moment later, so typing a note is not a write a keystroke; and always before the page goes. */
@@ -115,7 +134,7 @@ function add(m: Omit<Mark, 'id' | 'made' | 'edited'>) { const now = Date.now(); 
 
 export function toggleBookmark(slug: string, c: number, vs: number[]) {
 	const had = find('bookmark', slug, c, vs);
-	if (had) marks.list = marks.list.filter((m) => m !== had);
+	if (had) { marks.list = marks.list.filter((m) => m !== had); bury([had]); }
 	else add({ kind: 'bookmark', slug, c, vs: sorted(vs) });
 	persist();
 	return !had;
@@ -138,6 +157,7 @@ export function paint(slug: string, c: number, vs: number[], hue: Hue | null) {
 	// keep the id and time of a run that did not change, so a merge sees it as the same mark
 	for (const r of runs) { const was = old.find((m) => m.hue === r.hue && same(m.vs, r.vs)); r.id = was?.id ?? newId(); if (was) r.edited = was.edited; }
 	marks.list = [...marks.list.filter((m) => !old.includes(m)), ...runs];
+	bury(old.filter((m) => !runs.some((r) => r.id === m.id)), now);
 	persist();
 }
 
@@ -145,7 +165,7 @@ export function paint(slug: string, c: number, vs: number[], hue: Hue | null) {
 export function writeNote(slug: string, c: number, vs: number[], text: string) {
 	const had = find('note', slug, c, vs);
 	const t = text.slice(0, NOTE_MAX);
-	if (!t.trim()) { if (had) marks.list = marks.list.filter((m) => m !== had); }
+	if (!t.trim()) { if (had) { marks.list = marks.list.filter((m) => m !== had); bury([had]); } }
 	else if (had) { had.note = t; had.edited = Date.now(); }
 	else add({ kind: 'note', slug, c, vs: sorted(vs), note: t });
 	persist();
@@ -157,7 +177,7 @@ export type Passage = { work: string; page: string; at: string; name: string };
 /** `more` null, or a note with nothing in it, takes the mark away. */
 export function setLib(p: Passage, kind: Kind, more: { hue?: Hue; note?: string } | null) {
 	const had = marks.lib.find((m) => m.kind === kind && m.work === p.work && m.page === p.page && m.at === p.at), now = Date.now();
-	if (!more || (kind === 'note' && !more.note?.trim())) marks.lib = marks.lib.filter((m) => m !== had);
+	if (!more || (kind === 'note' && !more.note?.trim())) { if (had) { marks.lib = marks.lib.filter((m) => m !== had); bury([had], now); } }
 	else if (had) Object.assign(had, more, { edited: now });
 	else marks.lib.push({ ...p, ...more, id: newId(), kind, made: now, edited: now });
 	persist();
@@ -166,51 +186,50 @@ export function setLib(p: Passage, kind: Kind, more: { hue?: Hue; note?: string 
 export function remove(ids: string[]): Both {
 	const out = (m: { id: string }) => ids.includes(m.id), gone = { list: marks.list.filter(out), lib: marks.lib.filter(out) };
 	marks.list = marks.list.filter((m) => !out(m)); marks.lib = marks.lib.filter((m) => !out(m));
+	bury([...gone.list, ...gone.lib]);
 	persist();
 	return gone;
 }
+/** Undo a removal. The marks come back as edited now, so they also win over their tombstones elsewhere. */
 export function restore(gone: Both) {
-	marks.list = [...marks.list.filter((m) => !gone.list.some((g) => g.id === m.id)), ...gone.list];
-	marks.lib = [...marks.lib.filter((m) => !gone.lib.some((g) => g.id === m.id)), ...gone.lib];
+	const now = Date.now(), ids = new Set([...gone.list, ...gone.lib].map((m) => m.id));
+	const back = <T extends Mark | LibMark>(m: T): T => ({ ...($state.snapshot(m) as T), edited: Math.max(now, m.edited + 1) });
+	marks.list = [...marks.list.filter((m) => !ids.has(m.id)), ...gone.list.map(back)];
+	marks.lib = [...marks.lib.filter((m) => !ids.has(m.id)), ...gone.lib.map(back)];
+	marks.gone = marks.gone.filter((g) => !ids.has(g.id));
 	persist();
 }
-export function removeAll(): Both { const gone = { list: marks.list, lib: marks.lib }; marks.list = []; marks.lib = []; persist(); return gone; }
+export function removeAll(): Both { const gone = { list: marks.list, lib: marks.lib }; marks.list = []; marks.lib = []; bury([...gone.list, ...gone.lib]); persist(); return gone; }
 
 /* --- files ------------------------------------------------------------------------------ */
-export const exportJSON = () => JSON.stringify({ format: 'atrium-marks', version: 1, exported: new Date().toISOString(), marks: everything() }, null, 1);
+/** Every mark, and the tombstones of removed ones, so that another device learns of the removals too. */
+export const exportJSON = () => JSON.stringify(encode(everything(), tombstones(), { exported: new Date().toISOString() }), null, 1);
 
-/** Bring marks in: a mark already here is replaced only by a newer edit of itself. */
-function merge<T extends { id: string; edited: number }>(into: T[], incoming: T[]) {
-	let added = 0, updated = 0, same = 0;
-	const known = new Map(into.map((m) => [m.id, m]));
-	for (const m of incoming) {
-		const here = known.get(m.id);
-		if (!here) { into.push(m); known.set(m.id, m); added++; }
-		else if (m.edited > here.edited) { Object.assign(here, m); updated++; }
-		else same++;
-	}
-	return { added, updated, same };
+/** Bring marks in: a mark already here is replaced only by a newer edit of itself, and a newer
+ *  removal takes it away. With `revive`, a mark in a file brings back one removed here. */
+function mergeAll(x: All, revive = false) {
+	const r = mergeCore<Mark | LibMark>({ live: everything(), gone: tombstones() }, { live: [...x.list, ...x.lib], gone: x.gone }, { revive });
+	Object.assign(marks, split(r.live)); marks.gone = r.gone;
+	return { added: r.added, updated: r.updated, removed: r.removed, same: r.same };
 }
-function mergeAll(x: Both) {
-	const a = merge(marks.list, x.list), b = merge(marks.lib, x.lib);
-	return { added: a.added + b.added, updated: a.updated + b.updated, same: a.same + b.same };
-}
-const identity = (m: Mark | LibMark) => JSON.stringify('work' in m ? [m.kind,m.work,m.page,m.at] : [m.kind,m.slug,m.c,m.vs]);
+const identity = (m: Mark | LibMark | Removed) => JSON.stringify('work' in m ? [m.kind,m.work,m.page,m.at] : [m.kind,m.slug,m.c,m.vs]);
 export function importJSON(text: string) {
-	let raw: any;
+	let raw: any, file: ReturnType<typeof decode>;
 	try { raw = JSON.parse(text); } catch { throw new Error('This file is not one Atrium exported: it could not be read.'); }
-	if (raw?.format !== 'atrium-marks' || !Array.isArray(raw.marks)) throw new Error('This file is not one Atrium exported.');
+	try { file = decode(raw); } catch (e) {
+		if ((e as Error).message === 'version' && raw?.format === FORMAT) throw Error('Unsupported export version.');
+		throw new Error('This file is not one Atrium exported.');
+	}
 	if (locked) throw Error('Cannot read existing marks.');
-	if (raw.version !== 1) throw Error('Unsupported export version.');
-	const good = sort(raw.marks);
-	const ids = new Map(everything().map(m => [m.id, m]));
-	for (const m of [...good.list, ...good.lib]) {
+	const good: All = { ...sort(file.marks), gone: file.removed.map(cleanGone).filter(Boolean) as Removed[] };
+	const ids = new Map<string, Mark | LibMark | Removed>([...everything(), ...tombstones()].map((m) => [m.id, m] as const));
+	for (const m of [...good.list, ...good.lib, ...good.gone]) {
 		const prev = ids.get(m.id);
 		if (prev && identity(prev) !== identity(m)) throw Error('A mark ID belongs to another passage. Nothing imported.');
 		ids.set(m.id, m);
 	}
-	const r = mergeAll(good);
+	const r = mergeAll(good, true);
 	for (const k of new Set(good.list.filter((m) => m.kind === 'highlight').map((m) => `${m.slug} ${m.c}`))) { const [slug, c] = k.split(' '); paint(slug, +c, [], null); }
 	persist();
-	return { ...r, skipped: raw.marks.length - good.list.length - good.lib.length };
+	return { ...r, skipped: file.marks.length + file.removed.length - good.list.length - good.lib.length - good.gone.length };
 }

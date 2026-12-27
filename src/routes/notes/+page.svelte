@@ -87,7 +87,7 @@
 		if (!f) return;
 		try {
 			const r = importJSON(await f.text());
-			const bits = [`${r.added} new`, r.updated ? `${r.updated} updated` : '', r.same ? `${r.same} already here` : ''].filter(Boolean).join(', ');
+			const bits = [`${r.added} new`, r.updated ? `${r.updated} updated` : '', r.removed ? `${r.removed} removed, as they were removed on the device that exported them` : '', r.same ? `${r.same} already here` : ''].filter(Boolean).join(', ');
 			message = `Brought back from ${f.name}: ${bits}.${r.skipped ? ` ${r.skipped} ${r.skipped === 1 ? 'entry was' : 'entries were'} damaged or unknown, and skipped.` : ''}`;
 		} catch (err) { message = (err as Error).message; }
 		(e.target as HTMLInputElement).value = '';
