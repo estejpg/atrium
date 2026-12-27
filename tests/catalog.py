@@ -39,8 +39,23 @@ for shelf in catalog['shelves']:
 require({str(p.relative_to(data / 'lib')) for p in (data / 'lib').rglob('*') if p.is_file()} == allowed,
         'Unexpected edition or search data')
 require(not (data / 'lib/contents.tsv').read_bytes(), 'Unexpected edition index')
-for key, value in [('VERCEL', '1'), ('VERCEL_ENV', 'preview'), ('VERCEL_ENV', 'production'), ('ATRIUM_PUBLIC', '1')]:
-    result = subprocess.run([sys.executable, 'pipeline/review.py'], cwd=root,
-                            env={**os.environ, key: value}, capture_output=True)
+GATE = ('VERCEL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'ATRIUM_PUBLIC')
+
+
+def gate(**extra):
+    # Start from no gate variables, so the cases mean the same on a laptop, in CI and on Vercel.
+    env = {k: v for k, v in os.environ.items() if k not in GATE}
+    return subprocess.run([sys.executable, 'pipeline/review.py'], cwd=root,
+                          env={**env, **extra}, capture_output=True)
+
+
+preview = {'VERCEL': '1', 'VERCEL_ENV': 'preview'}
+for extra in [{'VERCEL': '1'}, {'VERCEL_ENV': 'production'}, {'ATRIUM_PUBLIC': '1'},
+              {'VERCEL': '1', 'VERCEL_ENV': 'production'},
+              {'VERCEL': '1', 'VERCEL_ENV': 'production', 'VERCEL_TARGET_ENV': 'production'},
+              {**preview, 'ATRIUM_PUBLIC': '1'}, {**preview, 'VERCEL_TARGET_ENV': 'staging'}]:
+    result = gate(**extra)
     require(result.returncode and b'Source review only' in result.stderr, 'Distribution gate failed')
+for extra in [preview, {**preview, 'VERCEL_TARGET_ENV': 'preview'}]:
+    require(gate(**extra).returncode == 0, 'Review Preview refused')
 print('PASS catalog notices, shelf membership, Scripture IDs, output allowlist and distribution gates')
