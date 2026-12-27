@@ -115,6 +115,7 @@
 	await bring('not json', 'bad.json');
 	ok('a file that is not Atrium’s is refused', /not one Atrium exported/.test($('.notes .status').textContent) && stored().length === n);
 
+	ok('no account or supporter box while those are switched off', !$('#sync-h') && !$('#support-h'));
 	sessionStorage.setItem('marks-test', String(stored().length));
 	res['next'] = 'reload /notes and run again';
 	return res;

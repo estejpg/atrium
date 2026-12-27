@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
+	import { SYNC } from '#lib/flags.ts';
 	import { marks, remove, restore, removeAll, exportJSON, importJSON, hueName, type Mark, type LibMark, type Kind } from '#lib/marks.svelte.ts';
 	import { bySlug, byOrder, cite, href } from '#lib/bible.ts';
 	import { at, byId, pageOf, plain } from '#lib/works.ts';
@@ -111,6 +112,8 @@
 		{#if message}<p>{message}</p>{/if}
 		{#if !marks.saved}<p>These could not be saved on this device: its storage may be full or switched off. Export them to keep them.</p>{/if}
 	</div>
+
+	{#if SYNC}{#await import('#lib/ui/SyncPanel.svelte') then Panel}<Panel.default />{/await}{/if}
 
 	{#if total}
 		<div class="filters">

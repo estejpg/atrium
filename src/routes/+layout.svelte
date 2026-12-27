@@ -16,6 +16,7 @@
 	import { loadMarks } from '#lib/marks.svelte.ts';
 	import { renew } from '#lib/offline.ts';
 	import { bySlug } from '#lib/bible.ts';
+	import { SYNC } from '#lib/flags.ts';
 
 	let { children } = $props();
 	let ready = $state(false);
@@ -24,6 +25,8 @@
 		loadPrefs(); loadPlace(); loadMarks(); ready = ui.ready = true;
 		// books kept for offline reading are kept again after an update, once the page has settled
 		const later = setTimeout(() => renew((s) => bySlug.get(s)), 4000);
+		// accounts and sync, only when switched on at build time; otherwise not even downloaded
+		if (SYNC) import('#lib/sync/sync.svelte.ts').then((m) => m.startSync());
 		const mq = matchMedia('(prefers-color-scheme: dark)');
 		const on = () => applyPrefs();
 		mq.addEventListener('change', on);
