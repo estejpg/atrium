@@ -1,5 +1,7 @@
 # Plan
 
+Priorities across product, texts, growth and money are in the [roadmap](ROADMAP.md); this page keeps the acceptance criteria for each engineering phase.
+
 Each phase ends at a review. A phase is done when every one of its criteria passes; the check that decides it is named beside it.
 
 ## 1. Audit and baseline: done
@@ -20,7 +22,7 @@ Each phase ends at a review. A phase is done when every one of its criteria pass
 - [x] No WCAG 2.2 A or AA finding from axe in any view or theme, at desktop, tablet and phone sizes; no sideways overflow (`tests/access.js`)
 - [ ] A person has read with VoiceOver, and used a real phone and tablet. Only emulated sizes were used
 
-**Known limits.** In the English page a word opens its study by pointer; from the keyboard, choose the verse and then the word in the panel. A chapter that opens with a quotation mark has no initial. No artwork beside the text yet.
+**Known limits.** No artwork beside the text yet.
 
 ## 3. Texts: Scripture done, the rest next
 
