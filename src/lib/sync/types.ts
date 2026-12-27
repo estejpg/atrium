@@ -30,8 +30,11 @@ export interface SyncBackend {
 	signOut(): Promise<void>;
 	/** Store these; for each id the server keeps whichever copy has the later `edited`. */
 	push(rows: WireMark[]): Promise<void>;
-	/** Rows the server saw after `cursor` (null: all), and the cursor to give next time. */
-	pull(cursor: string | null): Promise<{ rows: WireMark[]; cursor: string | null }>;
+	/** Rows the server saw after `cursor` (null: all), and the cursor to give next time.
+	 *  With `rewind`, start a little before the cursor: a row written in a transaction that
+	 *  finished late can carry an earlier time than rows already pulled, and would be missed.
+	 *  Rows that come twice do no harm: merging is the same however often it is done. */
+	pull(cursor: string | null, rewind?: boolean): Promise<{ rows: WireMark[]; cursor: string | null }>;
 }
 
 export class SyncError extends Error {

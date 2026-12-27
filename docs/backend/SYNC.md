@@ -29,15 +29,18 @@ To try it locally: `VITE_ATRIUM_SYNC=memory npm run dev`, open `/notes`, and ent
 | `src/lib/sync/sync.svelte.ts` | In the page: starts after marks load, syncs when the page opens, two seconds after an edit, when the tab comes back into view and when the connection returns. |
 | `src/lib/ui/SyncPanel.svelte` | The account box on the notes page. |
 | `docs/backend/sync.sql` | Table, row-level security, `push_marks` and tombstone clean-up for Supabase. |
-| `tests/sync.test.ts` | Two devices against the pretend server (copy, removal, conflicts, offline edits, clock limit, separation of readers) and the Supabase adapter against a fake server. |
+| `tests/sync.test.ts` | Two or three devices against the pretend server (copy, removal, conflicts, same-millisecond ties, a slow transaction, offline edits, clock limit, separation of readers) and the Supabase adapter against a fake server. |
+| `tests/sync-on.js`, `tests/switched-on.cjs` | In a browser, in a build with `VITE_ATRIUM_SYNC=memory` (the `switched-on` CI job): sign-in, sync, a second device's highlight and note arriving, highlights tidied, a removal sent without its words, another reader's marks kept out, sign-out keeping the marks, and no request leaving the test server. |
 
 What comes back from a server is checked mark by mark exactly as an imported file is, so a bad or hostile server can't put anything into the page that a file couldn't.
 
 ### Rules
 
 - **Newest edit wins**, for each mark id, and a removal is an edit. The same rule runs on the device (`marks-core.ts`) and on the server (`push_marks`).
+- **Ties:** two copies edited in the same millisecond. The server keeps the first one it receives and refuses the later one; a device takes the server's copy on a tie when it pulls. So every device ends with the same copy, and none keeps pushing its own.
 - **What to push** is every mark or tombstone whose edit time differs from the copy the server is known to hold, so a mark brought in from a file with an old time is still sent.
 - **The cursor** is the time and id of the last row pulled. Rows are stored with `clock_timestamp()`, and paging is by both, so a large batch isn't split wrongly.
+- **Looking back:** a row saved by a transaction that finished late can carry an earlier time than rows already pulled. So the first page of each sync starts 30 seconds before the cursor (on the pretend server, 50 rows). Rows read twice change nothing.
 - **Clocks:** the server drops an edit stamped more than a day ahead of its own clock.
 - **Tombstones** are kept 180 days on a device and 400 days on the server. A device offline longer than that could bring back a mark removed elsewhere; for one person's notes that is an acceptable edge.
 - **Highlights** made on two devices that cover the same verse are tidied after a sync the same way painting does: the later one keeps the verse.
@@ -55,4 +58,3 @@ What comes back from a server is checked mark by mark exactly as an imported fil
 
 - Deleting an account and its rows from the page (needed before launch; a database function plus a button).
 - Merging marks made while signed out with an account that already has marks from another device: it works by the same rule, but the screen doesn't say what happened.
-- A browser test with the switch on: the current browser tests build with it off, which is what keeps the reader unchanged.

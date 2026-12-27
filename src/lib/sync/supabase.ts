@@ -15,6 +15,8 @@ type Options = { url: string; key: string; redirect: string; store: KV; fetch?: 
 
 const KEY = 'atrium.account';
 const COLUMNS = 'id,kind,target,hue,note,made,edited,deleted,server_seen';
+/** A rewound pull starts this far before the cursor: longer than any push_marks transaction should take. */
+export const REWIND_MS = 30_000;
 /** A value inside a PostgREST filter, quoted so that its commas, colons and brackets are not read as syntax. */
 const q = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
@@ -101,12 +103,15 @@ export class SupabaseBackend implements SyncBackend {
 	}
 
 	/** Rows in the order the server saw them; the cursor is the last one's time and id, so rows stored in one go are not split wrongly between pages. */
-	async pull(cursor: string | null) {
+	async pull(cursor: string | null, rewind = false) {
 		const token = await this.token();
 		let filter = '';
 		if (cursor) {
 			const at = cursor.lastIndexOf('|'), ts = cursor.slice(0, at), id = cursor.slice(at + 1);
-			filter = '&or=' + encodeURIComponent(`(server_seen.gt.${q(ts)},and(server_seen.eq.${q(ts)},id.gt.${q(id)}))`);
+			const back = Date.parse(ts) - REWIND_MS;
+			filter = rewind && Number.isFinite(back)
+				? `&server_seen=gte.${encodeURIComponent(q(new Date(back).toISOString()))}`
+				: '&or=' + encodeURIComponent(`(server_seen.gt.${q(ts)},and(server_seen.eq.${q(ts)},id.gt.${q(id)}))`);
 		}
 		const got = (await this.call(`/rest/v1/marks?select=${COLUMNS}&order=server_seen.asc,id.asc&limit=${this.o.pageSize}${filter}`, { token })) as (WireMark & { server_seen: string })[];
 		if (!Array.isArray(got)) throw new SyncError('The sync service sent something unexpected.', 'server');

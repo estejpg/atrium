@@ -20,7 +20,12 @@ function state(): SyncState {
 const keep = (s: SyncState) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full: sync again from the start next time */ } };
 
 function make(): SyncBackend | null {
-	if (SYNC === 'memory') return new MemoryBackend();
+	if (SYNC === 'memory') {
+		const be = new MemoryBackend();
+		// trial builds only: lets the browser tests play a second device against the same pretend server
+		(globalThis as { atriumTrialServer?: unknown }).atriumTrialServer = be.server;
+		return be;
+	}
 	if (SYNC === 'supabase') return new SupabaseBackend({ url: SUPABASE.url, key: SUPABASE.key, redirect: `${location.origin}/notes`, store });
 	return null;
 }

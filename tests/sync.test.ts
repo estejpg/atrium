@@ -19,7 +19,7 @@ class Device {
 	constructor(server: MemoryServer) { this.backend = new MemoryBackend(server, 3); }
 	async sync() {
 		const r = await syncOnce(this.backend, { live: this.live, gone: this.gone }, this.state);
-		const m = merge<M>({ live: this.live, gone: this.gone }, { live: r.incoming.live as M[], gone: r.incoming.gone as Removed[] });
+		const m = merge<M>({ live: this.live, gone: this.gone }, { live: r.incoming.live as M[], gone: r.incoming.gone as Removed[] }, { ties: 'incoming' });
 		this.live = m.live; this.gone = m.gone; this.state = r.state;
 		return r;
 	}
@@ -73,6 +73,48 @@ describe('sync between two devices', () => {
 		assert.deepEqual(a.notes(), ['n1:from a']);
 		assert.deepEqual(b.notes(), ['n1:from a']);
 	});
+	it('two edits in the same millisecond end the same on both devices', async () => {
+		const { a, b } = await two();
+		a.live.push(note('n1', 10)); await a.sync(); await b.sync();
+		a.live = [note('n1', 30, 'from a')];
+		b.live = [note('n1', 30, 'from b')];
+		await a.sync(); await b.sync(); await a.sync(); await b.sync();
+		// the server kept the first copy it got, and both devices took it
+		assert.deepEqual(a.notes(), ['n1:from a']);
+		assert.deepEqual(b.notes(), ['n1:from a']);
+		// and neither keeps pushing its own: nothing is left to send
+		assert.equal(outgoing(b, b.state.known).length, 0);
+	});
+	it('a removal and an edit in the same millisecond also end the same', async () => {
+		const { a, b } = await two();
+		a.live.push(note('n1', 10)); await a.sync(); await b.sync();
+		b.remove('n1', 30);
+		a.live = [note('n1', 30, 'edited')];
+		await b.sync(); await a.sync(); await b.sync();
+		assert.deepEqual(a.notes(), b.notes());
+		assert.deepEqual(a.notes(), []);
+	});
+	it('a row saved by a slow transaction is not missed', async () => {
+		const { s, a, b } = await two();
+		const c = new Device(s); await c.backend.sendLink('reader@example.com');
+		a.live.push(note('slow', 10));
+		s.hold = true; await a.sync(); s.hold = false;     // a's row has its number but isn't visible yet
+		b.live.push(note('quick', 10)); await b.sync();   // b's row is numbered after it and visible at once
+		await c.sync();
+		assert.deepEqual(c.notes(), ['quick:words']);       // c's cursor is now past a's row
+		s.commit();
+		await c.sync();
+		assert.deepEqual(c.notes(), ['quick:words', 'slow:words']);
+	});
+	it('without looking back, that row would have been missed', async () => {
+		const s = new MemoryServer(), a = new Device(s), b = new Device(s);
+		const c = new Device(s); c.backend = new MemoryBackend(s, 3, 0);
+		for (const d of [a, b, c]) await d.backend.sendLink('reader@example.com');
+		a.live.push(note('slow', 10)); s.hold = true; await a.sync(); s.hold = false;
+		b.live.push(note('quick', 10)); await b.sync();
+		await c.sync(); s.commit(); await c.sync();
+		assert.deepEqual(c.notes(), ['quick:words']);
+	});
 	it('edits made offline on both devices all arrive', async () => {
 		const { a, b } = await two();
 		for (let i = 0; i < 7; i++) a.live.push(note('a' + i, 10 + i));
@@ -123,11 +165,12 @@ function fakeSupabase() {
 		if (url.pathname === '/auth/v1/logout') return reply(204, undefined);
 		if (url.pathname === '/rest/v1/rpc/push_marks') { for (const r of body.ms) rows.push({ ...r, server_seen: `2026-12-26T10:00:00.${String(++n).padStart(6, '0')}+00:00` }); return reply(200, body.ms.length); }
 		if (url.pathname === '/rest/v1/marks') {
-			const limit = +url.searchParams.get('limit')!, or = url.searchParams.get('or');
-			let after: [string, string] | null = null;
+			const limit = +url.searchParams.get('limit')!, or = url.searchParams.get('or'), gte = url.searchParams.get('server_seen');
+			let after: [string, string] | null = null, from: number | null = null;
 			if (or) { const m = /^\(server_seen\.gt\."([^"]+)",and\(server_seen\.eq\."([^"]+)",id\.gt\."([^"]+)"\)\)$/.exec(or)!; after = [m[1], m[3]]; }
+			if (gte) from = Date.parse(/^gte\."([^"]+)"$/.exec(gte)![1]);
 			const sorted = [...rows].sort((x, z) => x.server_seen.localeCompare(z.server_seen) || x.id.localeCompare(z.id));
-			return reply(200, sorted.filter((r) => !after || r.server_seen > after[0] || (r.server_seen === after[0] && r.id > after[1])).slice(0, limit));
+			return reply(200, sorted.filter((r) => (!after || r.server_seen > after[0] || (r.server_seen === after[0] && r.id > after[1])) && (from === null || Date.parse(r.server_seen) >= from)).slice(0, limit));
 		}
 		return reply(404, {});
 	}) as typeof fetch;
@@ -179,9 +222,17 @@ describe('Supabase back-end', () => {
 		assert.equal(r.got, 4);
 		assert.equal(r.incoming.gone.length, 1);
 		assert.match(r.state.cursor!, /\|d$/);
-		// next round: nothing to push, nothing new to pull
+		// next round: nothing to push; the first page looks back 30 seconds, then pages go on from the cursor
+		const before = api.log.length;
 		const again = await syncOnce(be, local, r.state);
-		assert.deepEqual([again.sent, again.got], [0, 0]);
+		assert.equal(again.sent, 0);
+		const pulls = api.log.slice(before).filter((x) => x.url.pathname === '/rest/v1/marks');
+		assert.match(pulls[0].url.searchParams.get('server_seen')!, /^gte\."2026-12-26T09:59:30/);
+		assert.equal(pulls[0].url.searchParams.get('or'), null);
+		assert.ok(pulls.slice(1).every((p) => p.url.searchParams.get('or') && !p.url.searchParams.get('server_seen')));
+		// the rows read again are the same ones, so merging them changes nothing
+		const m = merge<M>({ live: local.live, gone: local.gone }, { live: again.incoming.live as M[], gone: again.incoming.gone as Removed[] }, { ties: 'incoming' });
+		assert.deepEqual([m.added, m.updated, m.removed], [0, 0, 0]);
 	});
 	it('a refused token reads as signed out; a lost connection as offline', async () => {
 		const { api, be } = make();

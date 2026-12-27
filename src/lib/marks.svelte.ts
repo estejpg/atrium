@@ -210,8 +210,8 @@ export const exportJSON = () => JSON.stringify(encode(everything(), tombstones()
 
 /** Bring marks in: a mark already here is replaced only by a newer edit of itself, and a newer
  *  removal takes it away. With `revive`, a mark in a file brings back one removed here. */
-function mergeAll(x: All, revive = false) {
-	const r = mergeCore<Mark | LibMark>({ live: everything(), gone: tombstones() }, { live: [...x.list, ...x.lib], gone: x.gone }, { revive });
+function mergeAll(x: All, revive = false, ties: 'here' | 'incoming' = 'here') {
+	const r = mergeCore<Mark | LibMark>({ live: everything(), gone: tombstones() }, { live: [...x.list, ...x.lib], gone: x.gone }, { revive, ties });
 	Object.assign(marks, split(r.live)); marks.gone = r.gone;
 	return { added: r.added, updated: r.updated, removed: r.removed, same: r.same };
 }
@@ -222,7 +222,8 @@ export const localMarks = () => ({ live: everything(), gone: tombstones() });
 export function mergeFromSync(x: { live: unknown[]; gone: unknown[] }) {
 	if (locked) return null;
 	const good = sort(x.live);
-	const r = mergeAll({ ...good, gone: x.gone.map(cleanGone).filter(Boolean) as Removed[] });
+	// on a tie the server's copy wins, so that every device settles on the same one
+	const r = mergeAll({ ...good, gone: x.gone.map(cleanGone).filter(Boolean) as Removed[] }, false, 'incoming');
 	if (r.added || r.updated || r.removed) persist(false);
 	// highlights made on two devices may cover the same verse: then the later one keeps it, as when painting
 	for (const k of new Set(good.list.filter((m) => m.kind === 'highlight').map((m) => `${m.slug} ${m.c}`))) {
