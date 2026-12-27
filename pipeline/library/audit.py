@@ -31,7 +31,7 @@ REPEATS = {'en': set('that had amen holy verily woe yea nay lord no very her him
 HOST = re.compile(r'gutenberg|ccel\b|ethereal library|archive\.org|google|digiti[sz]ed by|wikisource|wikimedia|tertullian\.org|new advent|kevin knight|corpus thomisticum|https?:|www\.|\bhtml?\b|'
                   r'\be-?text\b|proofread|transcriber|all rights reserved|©|\bcopyright\b|click here|page \d+ of \d+|\[edit\]|back to top|\b(?:19[3-9]\d|20\d\d) (?:edition|printing)', re.I)
 ORDINAL = re.compile(r'^\d+(?:st|d|nd|rd|th|mo|vo|to|a|o|b|c|r|v|ff?|s|m|q|n|p|cm|sqq?|er?|es|do|no|um|am|ae|is?)$', re.I)
-SIGLA = re.compile(r'^ℵ[ᶜ]?[A-Z]+$')   # an editor's manuscript sigla run together: ℵC, ℵᶜG
+SIGLA = re.compile(r'^(?:ℵ[ᶜ]?[A-Z]+|[ℵΣABCGLSgl]{2,4})$')   # an editor's manuscript sigla run together: ℵC, ℵᶜG, AΣ, gA
 WORD = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*")
 ALIKE = [set(g) for g in ('ceo', 'nur', 'hbk', 'iltfj', 'mnw', 'sa', 'fs', 'vy', 'gqy')]
 
@@ -81,7 +81,7 @@ def in_block(lang, b, s, at, seen, out, sections=False):
         if re.search(r'\d', w) and re.search(r'[^\W\d_]', w) and not ORDINAL.match(w) and not re.match(r'^\d+[\-–]\w+$|^[A-Za-z]{1,2}\d+$', w): add(78, 'a digit inside a word', *m.span())
         if low in MISREAD.get(lang, ()): add(72, 'a common misreading', *m.span())
         elif low in DOUBTFUL.get(lang, ()): add(25, 'a word often misread', *m.span())
-        if re.search(r'[a-zà-ÿ][A-Z]', w) and not re.match(r"^(?:Mac|Mc|De|Di|La|Le|Van|Fitz|O['’])[A-Z]", w): add(66, 'a capital inside a word', *m.span())
+        if re.search(r'[a-zà-ÿ][A-Z]', w) and not SIGLA.match(w) and not re.match(r"^(?:Mac|Mc|De|Di|La|Le|Van|Fitz|O['’])[A-Z]", w): add(66, 'a capital inside a word', *m.span())
         if re.match(r'^[A-Z]{2}[a-z]{2,}', w): add(45, 'two capitals, then small letters', *m.span())
     for m in re.finditer(r'\b([^\W\d_]{2,})[ ]+\1\b', s, re.I):
         if bare(m[1]) not in REPEATS.get(lang, ()): add(68, 'a word twice', *m.span())
