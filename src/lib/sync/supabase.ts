@@ -98,8 +98,14 @@ export class SupabaseBackend implements SyncBackend {
 	}
 
 	async push(rows: WireMark[]) {
-		const token = await this.token();
-		for (let i = 0; i < rows.length; i += this.o.pageSize) await this.call('/rest/v1/rpc/push_marks', { method: 'POST', token, body: JSON.stringify({ ms: rows.slice(i, i + this.o.pageSize) }) });
+		const token = await this.token(), refused: string[] = [];
+		let known = true;
+		for (let i = 0; i < rows.length; i += this.o.pageSize) {
+			const got = await this.call('/rest/v1/rpc/push_marks', { method: 'POST', token, body: JSON.stringify({ ms: rows.slice(i, i + this.o.pageSize) }) });
+			if (got && Array.isArray(got.refused)) refused.push(...got.refused.filter((x: unknown): x is string => typeof x === 'string'));
+			else known = false; // an older push_marks: a bare count says nothing about which rows it kept
+		}
+		return { refused: known ? refused : null };
 	}
 
 	async entitlement() {

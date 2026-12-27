@@ -1,6 +1,6 @@
 <script lang="ts">
 	/* The account box on the notes page. Shown only when sync is switched on (flags.ts). */
-	import { account, sendLink, signOut, syncNow } from '#lib/sync/sync.svelte.ts';
+	import { account, sendAheadAsNow, sendLink, signOut, syncNow } from '#lib/sync/sync.svelte.ts';
 	import { SYNC } from '#lib/flags.ts';
 
 	let email = $state('');
@@ -18,6 +18,14 @@
 		<p class="quiet" role="status">
 			{#if account.busy}Syncing…{:else if account.last}Synced at {when(account.last)}.{/if}
 		</p>
+		{#if account.ahead.length}
+			<div class="ahead" role="alert">
+				<p>{account.ahead.length === 1 ? '1 mark has' : `${account.ahead.length} marks have`} a time more than a day ahead of the sync service, so {account.ahead.length === 1 ? 'it hasn’t' : 'they haven’t'} synced. This device’s date or time is probably wrong. {account.ahead.length === 1 ? 'It stays' : 'They stay'} here and will sync by themselves once the clocks agree.</p>
+				<p>Once the date and time are right, you can send this device’s {account.ahead.length === 1 ? 'copy' : 'copies'} now. That replaces any newer change to {account.ahead.length === 1 ? 'that mark' : 'those marks'} from your other devices.</p>
+				<button class="btn" onclick={sendAheadAsNow} disabled={account.busy}>Send as edited now</button>
+			</div>
+		{/if}
+		{#if account.pending && !account.ahead.length && !account.busy}<p class="quiet">{account.pending === 1 ? '1 change hasn’t' : `${account.pending} changes haven’t`} reached your account yet. {account.pending === 1 ? 'It stays' : 'They stay'} here and will be sent again.</p>{/if}
 		<button class="btn" onclick={syncNow} disabled={account.busy}>Sync now</button>
 		<button class="plain" onclick={signOut}>Sign out on this device</button>
 	{:else if account.sent}
@@ -40,4 +48,5 @@
 	form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 	input { flex: 1 1 14rem; font: inherit; padding: 0.35rem 0.5rem; }
 	.err { font-weight: 600; }
+	.ahead { margin: 0.75rem 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--line); }
 </style>

@@ -3,6 +3,7 @@
 	import { tick, untrack } from 'svelte';
 	import Icon from './Icon.svelte';
 	import RefLink from './RefLink.svelte';
+	import { reportUrl } from '#lib/report.ts';
 	import { study, say } from '#lib/study.svelte.ts';
 	import { marks, setLib, HUES, type Hue } from '#lib/marks.svelte.ts';
 	import { bySlug, byOrder } from '#lib/bible.ts';
@@ -65,6 +66,7 @@
 					<textarea id="lib-note" bind:this={area} bind:value={draft} oninput={() => setLib(spot, 'note', { note: draft })} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); area?.blur(); } }} placeholder="Write a note. It is saved as you type."></textarea>
 				</div>
 			{/if}
+			<p class="quiet report"><a class="plain" rel="external" href={reportUrl({ title: whole, where: `${new URL(at(w, main.id, chosen), location.origin).href} (${whole}; ${ed.title}, ${ed.by}, ${ed.year})`, shows: plain(block?.t ?? '') })}>Report a wrong word in this passage</a></p>
 			<p class="quiet hint"><kbd>J</kbd> and <kbd>K</kbd> go to the next and last passage. <a class="plain" href="/notes">Your notes</a></p>
 		</div>
 	{:else}

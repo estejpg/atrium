@@ -1,0 +1,11 @@
+{
+	"name": "Atrium",
+	"short_name": "Atrium",
+	"description": "Scripture in English, Hebrew, Aramaic and Greek, word by word, and a library of classic Christian texts.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#fdfdfb",
+	"theme_color": "#fdfdfb",
+	"icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

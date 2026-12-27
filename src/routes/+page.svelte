@@ -27,6 +27,7 @@
 		<div class="acts">
 			{#if last}<a class="btn primary" href={last.href}><span class="cut">Continue {last.name}</span> <Icon name="arrow" size={14} /></a>{/if}
 			<a class={['btn', { primary: !last }]} href="/bible/john/1">Begin with John 1 <Icon name="arrow" size={14} /></a>
+			<a class="btn" href="/plan">Today’s reading</a>
 			<button class="btn" onclick={() => (ui.palette = true)}><Icon name="search" size={14} />Go to a passage <kbd>⌘K</kbd></button>
 		</div>
 	</header>
