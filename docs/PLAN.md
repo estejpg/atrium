@@ -1,5 +1,7 @@
 # Plan
 
+Priorities across product, texts, growth and money are in the [roadmap](ROADMAP.md); this page keeps the acceptance criteria for each engineering phase.
+
 Each phase ends at a review. A phase is done when every one of its criteria passes; the check that decides it is named beside it.
 
 ## 1. Audit and baseline: done
