@@ -24,11 +24,12 @@ export async function syncOnce(backend: SyncBackend, local: { live: Flat[]; gone
 	for (const m of out) known[m.id] = m.edited;
 	const rows: WireMark[] = [];
 	let cursor = state.cursor;
-	// a page at a time, until a pull brings nothing new
+	// a page at a time, until a pull brings nothing new; the first one looks back a little
 	for (let i = 0; i < 100; i++) {
-		const page = await backend.pull(cursor);
+		const page = await backend.pull(cursor, i === 0);
 		rows.push(...page.rows);
-		if (!page.rows.length || page.cursor === cursor) break;
+		// the looked-back first page may end at the old cursor, so only a later page that stays put means the end
+		if (!page.rows.length || (i > 0 && page.cursor === cursor)) break;
 		cursor = page.cursor;
 	}
 	// pulled after the push, so these are the copies the server holds now

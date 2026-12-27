@@ -78,6 +78,19 @@ describe('merge', () => {
 		assert.deepEqual(ids(x.live), ['b']);
 		assert.deepEqual(ids(x.gone), ['a', 'c']);
 	});
+	it('on a tie keeps the copy here, unless told to take the incoming one', () => {
+		const here = { live: [mark('a', 10, { note: 'here' })], gone: [] as Removed[] };
+		const there = { live: [mark('a', 10, { note: 'there' })], gone: [] as Removed[] };
+		assert.equal((merge(here, there).live[0] as M).note, 'here');
+		const r = merge(here, there, { ties: 'incoming' });
+		assert.equal((r.live[0] as M).note, 'there');
+		assert.equal(r.updated, 1);
+		// the same copy again, keys in another order, is not an update
+		const again = merge(r, { live: [{ ...structuredClone(r.live[0]) }].map((m) => Object.fromEntries(Object.entries(m).reverse()) as M), gone: [] }, { ties: 'incoming' });
+		assert.deepEqual([again.updated, again.same], [0, 1]);
+		// a removal at the same time as an edit: the incoming one wins too
+		assert.deepEqual(ids(merge(here, { live: [], gone: [tombstone(mark('a', 10), 10)] }, { ties: 'incoming' }).gone), ['a']);
+	});
 	it('changes nothing it was given', () => {
 		const here = { live: [mark('a', 10)], gone: [] as Removed[] };
 		const copy = structuredClone(here);

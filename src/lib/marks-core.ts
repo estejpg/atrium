@@ -36,6 +36,13 @@ export function tombstone(m: Stamped & Record<string, unknown>, now: number): Re
 export const prune = (gone: Removed[], now: number, keep = KEEP_REMOVED) => gone.filter((g) => now - g.deleted <= keep);
 
 export type Counts = { added: number; updated: number; removed: number; same: number };
+
+/** The same data whatever order its keys are in, for telling two copies apart. */
+export function stable(v: unknown): string {
+	if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+	if (v && typeof v === 'object') return `{${Object.keys(v).filter((k) => (v as Record<string, unknown>)[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`;
+	return JSON.stringify(v) ?? 'null';
+}
 export type Both<T> = { live: T[]; gone: Removed[] };
 
 /**
@@ -45,8 +52,13 @@ export type Both<T> = { live: T[]; gone: Removed[] };
  * With `revive`, a live mark coming in brings back one that was removed here, whatever their
  * times: that is what bringing marks back from a file is for. The revived mark is stamped as
  * edited now, so that it also wins over the tombstone on every other device.
+ *
+ * Two copies edited in the same millisecond keep the one here, unless `ties` is 'incoming'.
+ * Sync passes 'incoming' for what it pulls: the server keeps the first copy it receives and
+ * refuses a later one with the same time, so every device taking the server's copy on a tie
+ * is what makes them all end up the same.
  */
-export function merge<T extends Stamped>(here: Both<T>, incoming: Both<T>, opts: { revive?: boolean; now?: number } = {}): Both<T> & Counts {
+export function merge<T extends Stamped>(here: Both<T>, incoming: Both<T>, opts: { revive?: boolean; now?: number; ties?: 'here' | 'incoming' } = {}): Both<T> & Counts {
 	const now = opts.now ?? Date.now();
 	type Entry = { m: T | Removed; dead: boolean };
 	const at = new Map<string, Entry>();
@@ -61,7 +73,8 @@ export function merge<T extends Stamped>(here: Both<T>, incoming: Both<T>, opts:
 			c.added++;
 			return;
 		}
-		if (m.edited <= was.m.edited) { if (!dead && !was.dead) c.same++; return; }
+		const tie = m.edited === was.m.edited;
+		if (m.edited < was.m.edited || (tie && (opts.ties !== 'incoming' || (dead === was.dead && stable(m) === stable(was.m))))) { if (!dead && !was.dead) c.same++; return; }
 		at.set(m.id, { m, dead });
 		if (!dead) { if (was.dead) c.added++; else c.updated++; }
 		else if (!was.dead) c.removed++;
