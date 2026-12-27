@@ -22,7 +22,7 @@ The reader is a supporter until the latest end of their grants.
 
 **Event order.** Stripe can deliver an event more than once, late (it retries for up to three days), and in any order. Each grant only ever takes a later paid date or an earlier end, and every date comes from the event, never from when it is handled. So the same events give the same result in any order and any number of times: the tests run all 40,320 orders of eight events, each with repeats. Skipping a stored event id is a second guard, not the one the result depends on.
 
-**Policy this assumes, still open for Esteban:** a one-time payment counts for 365 days from when Stripe says it was paid (the other choice would be from when the checkout began, which for a bank debit can be days earlier); a subscription counts to the end of each paid period plus 3 days; a cancellation ends only that subscription, at the time Stripe says it ended; refunds and disputes change nothing yet.
+**Policy this assumes, still open for the maintainer:** a one-time payment counts for 365 days from when Stripe says it was paid (the other choice would be from when the checkout began, which for a bank debit can be days earlier); a subscription counts to the end of each paid period plus 3 days; a cancellation ends only that subscription, at the time Stripe says it ended; refunds and disputes change nothing yet.
 
 **When it can't tell whose a payment is.** Nothing is credited by Stripe customer, so a customer that somehow appears on two readers' checkouts can't move one reader's payments to the other (tested in every order, synthetically: this hasn't been seen in real Stripe). It is noted in `stripe_conflicts`. A subscription named by a second reader's checkout is credited to nobody and noted. A subscription that no Atrium checkout started (one made in the Stripe dashboard, for one) is never credited: Stripe retries for up to three days, and the database notes it once. Who should get those, and whether to fall back to the customer, are decisions.
 
@@ -41,7 +41,7 @@ Cancelling and changing a card happen in Stripe's customer portal, so Atrium nee
 | `VITE_ATRIUM_SUPPORT` | `test` to show the box; unset (default) hides it and its code is never downloaded |
 | `VITE_STRIPE_SUPPORTER_LINK` | a test-mode Payment Link, `https://buy.stripe.com/test_…`. A live link keeps the box off. |
 
-There is no live mode. Going live means changing `flags.ts` and setting `ACCEPT_LIVE=yes` on the webhook, and needs Esteban's yes.
+There is no live mode. Going live means changing `flags.ts` and setting `ACCEPT_LIVE=yes` on the webhook, and needs the maintainer's yes.
 
 To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VITE_ATRIUM_SUPPORT=test VITE_STRIPE_SUPPORTER_LINK=https://buy.stripe.com/test_x npm run dev`, sign in on `/notes` with any address, and press **Pretend the payment went through**.
 
@@ -57,14 +57,14 @@ To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VIT
 | `tests/support.test.ts` | The switch, the link, signatures (wrong, old, changed body, several), every event, sequences of events run through `apply()` (the same rules as the SQL: renewals, cancellation, a late cancellation after resubscribing, a late old invoice, repeats, an invoice before its checkout), and reading status through a back-end. |
 | `tests/support-on.js` | In a browser (the `switched-on` CI job): the box, the test-mode notice, the link with and without an account, the date after a pretend payment, and a lapsed date no longer counting. |
 
-## Steps to try it in Stripe's test mode (Esteban)
+## Steps to try it in Stripe's test mode (for the maintainer)
 
 1. In a Stripe account, in **test mode**: create a product "Atrium supporter" with a yearly or monthly price, and a Payment Link for it. Set its confirmation page to `https://<site>/notes?supported=1`.
 2. Run `sync.sql` and `support.sql` in the Supabase project (see SYNC.md).
 3. Add a test-mode webhook endpoint pointing at the function's address, for the events above (`checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `customer.subscription.deleted`). Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…` and `supabase functions deploy stripe-webhook --no-verify-jwt`.
 4. Build a preview with the sync and support variables, sign in, pay with card 4242 4242 4242 4242, and check that the date appears.
 
-## Decisions for Esteban
+## Decisions for the maintainer
 
 - **Stripe account**: yours, or a merchant of record (Paddle, Lemon Squeezy) that handles sales tax and VAT for you. This code fits Stripe; a merchant of record would need its own webhook rules.
 - **What supporters pay and get**: price, monthly or yearly, a one-time option, and whether sync is for supporters only or for everyone.
