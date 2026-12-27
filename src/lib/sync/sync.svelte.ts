@@ -1,7 +1,7 @@
 /* Accounts and sync in the page. Loaded only when VITE_ATRIUM_SYNC is set (see flags.ts), so
    with the switch off none of this reaches the reader. Marks stay on the device first: sync
    only copies them to the reader's account and back, and reading works the same without it. */
-import { SYNC, SUPABASE } from '../flags.ts';
+import { SYNC, SUPABASE, SUPPORT } from '../flags.ts';
 import { holdRemovals, localMarks, marks, mergeFromSync, onMarksChange, restampMarks } from '../marks.svelte.ts';
 import { fresh, outgoing, stateFor, syncOnce, type SyncState } from './engine.ts';
 import { MemoryBackend } from './memory.ts';
@@ -9,7 +9,9 @@ import { SupabaseBackend } from './supabase.ts';
 import { SyncError, type SyncBackend } from './types.ts';
 
 const KEY = 'atrium.sync';
-export const account = $state({ ready: false, id: null as string | null, email: null as string | null, signedIn: false, busy: false, last: 0, sent: '', error: '', ahead: [] as string[], pending: 0 });
+export const account = $state({ ready: false, id: null as string | null, email: null as string | null, signedIn: false, busy: false, last: 0, sent: '', error: '', ahead: [] as string[], pending: 0, supporterUntil: null as string | null });
+/** The back-end in use, for the supporter box; null with sync off. */
+export const currentBackend = () => backend;
 
 let backend: SyncBackend | null = null;
 const store = { get: (k: string) => localStorage.getItem(k), set: (k: string, v: string) => localStorage.setItem(k, v), remove: (k: string) => localStorage.removeItem(k) };
@@ -34,7 +36,19 @@ function make(): SyncBackend | null {
 async function refresh() {
 	if (!backend) return;
 	const a = await backend.account().catch(() => null);
+	if (account.id !== (a?.id ?? null)) account.supporterUntil = null;
 	account.signedIn = !!a; account.email = a?.email ?? null; account.id = a?.id ?? null;
+	if (!a) account.supporterUntil = null;
+	else if (SUPPORT) await checkSupport();
+}
+/** Read the reader's supporter date again, after a payment or a sync. */
+export async function checkSupport() {
+	if (!backend || !account.signedIn) return;
+	const id = account.id;
+	try {
+		const { supporterUntil } = await backend.entitlement();
+		if (account.id === id) account.supporterUntil = supporterUntil;
+	} catch { /* keep what was known for this account */ }
 }
 
 let started = false, timer: ReturnType<typeof setTimeout> | null = null, again = false;
@@ -72,6 +86,7 @@ export async function syncNow() {
 		account.last = Date.now(); account.error = ''; account.ahead = r.ahead;
 		// changes the server hasn't confirmed: refused ones, and any an older server couldn't account for
 		account.pending = outgoing(localMarks(), r.state.known).length;
+		if (SUPPORT) await checkSupport();
 	} catch (e) {
 		account.error = (e as Error).message;
 		if (e instanceof SyncError && e.kind === 'signed-out') await refresh();
@@ -99,5 +114,5 @@ export async function signOut() {
 	if (!backend) return;
 	await backend.signOut();
 	localStorage.removeItem(KEY);
-	account.signedIn = false; account.id = null; account.email = null; account.last = 0; account.sent = ''; account.ahead = []; account.pending = 0;
+	account.signedIn = false; account.id = null; account.email = null; account.last = 0; account.sent = ''; account.ahead = []; account.pending = 0; account.supporterUntil = null;
 }
