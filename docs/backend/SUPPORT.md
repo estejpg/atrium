@@ -14,7 +14,7 @@ This is step 3 of the order of work in the back-end design (`docs/backend/ARCHIT
 | --- | --- |
 | `checkout.session.completed` | Links the account to the Stripe customer. A one-time payment makes the reader a supporter for 365 days. |
 | `invoice.paid` | Supporter until the end of the paid period, plus 3 days' grace for a late renewal. If the checkout hasn't linked the customer yet, it answers 409 so Stripe retries later. |
-| `customer.subscription.deleted` | Supporter status ends when the subscription ended. |
+| `customer.subscription.deleted` | Supporter status ends when the subscription ended, but only if it is the subscription that paid for the current period. Stripe can deliver events late or more than once, so an old subscription's cancellation doesn't end a newer one. |
 | anything else, or any live-mode event | Ignored. |
 
 4. The page reads `entitlements.supporter_until` for the signed-in account and shows the date. Readers can only read their own row; only the webhook (with the service key) writes it.
@@ -41,7 +41,8 @@ To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VIT
 | `backend/supabase/functions/_shared/stripe.ts` | Signature check (HMAC-SHA256, 5-minute tolerance, constant-time compare) and what each event changes. No network, so it runs in the tests. |
 | `backend/supabase/functions/stripe-webhook/index.ts` | The edge function: a stub that wires the above to three database functions. Not deployed. |
 | `docs/backend/support.sql` | `entitlements` and the three functions the webhook calls. |
-| `tests/support.test.ts` | The switch, the link, signatures (wrong, old, changed body, several), every event, and reading status through a back-end. |
+| `tests/support.test.ts` | The switch, the link, signatures (wrong, old, changed body, several), every event, sequences of events run through `apply()` (the same rules as the SQL: renewals, cancellation, a late cancellation after resubscribing, a late old invoice, repeats, an invoice before its checkout), and reading status through a back-end. |
+| `tests/support-on.js` | In a browser (the `switched-on` CI job): the box, the test-mode notice, the link with and without an account, the date after a pretend payment, and a lapsed date no longer counting. |
 
 ## Steps to try it in Stripe's test mode (Esteban)
 

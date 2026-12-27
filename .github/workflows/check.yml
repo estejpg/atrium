@@ -99,12 +99,16 @@ jobs:
         run: npm run test:browser
 
   switched-on:
-    # The same build with accounts and sync switched on against the pretend server in the page
-    # (src/lib/flags.ts). Nothing is hosted and no request leaves the test server.
+    # The same build with accounts, sync and the supporter box switched on: sync against the
+    # pretend server in the page, the supporter box with a made-up Stripe test-mode link that is
+    # checked but never opened (src/lib/flags.ts). Nothing is hosted, no request leaves the test
+    # server, and no payment can be made.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       VITE_ATRIUM_SYNC: memory
+      VITE_ATRIUM_SUPPORT: test
+      VITE_STRIPE_SUPPORTER_LINK: https://buy.stripe.com/test_ci
     steps:
       - uses: actions/checkout@v4
 
@@ -140,5 +144,5 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5397/ > /dev/null && exit 0; sleep 1; done
           exit 1
 
-      - name: Browser tests with sync switched on
-        run: PORT=5397 node tests/switched-on.cjs
+      - name: Browser tests with sync and the supporter box switched on
+        run: PORT=5397 MIN_STATES=24 node tests/switched-on.cjs

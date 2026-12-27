@@ -19,11 +19,11 @@ Deno.serve(async (req) => {
 	let error = null;
 	if (c.do === 'link') ({ error } = await db.rpc('entitlement_link', { p_user: c.user, p_customer: c.customer, p_until: c.until }));
 	else if (c.do === 'extend') {
-		const { data, error: e } = await db.rpc('entitlement_extend', { p_customer: c.customer, p_until: c.until });
+		const { data, error: e } = await db.rpc('entitlement_extend', { p_customer: c.customer, p_until: c.until, p_subscription: c.subscription });
 		error = e;
 		// the invoice can arrive before the checkout that links the customer: let Stripe retry later
 		if (!e && data === false) return new Response('customer not linked yet', { status: 409 });
-	} else if (c.do === 'end') ({ error } = await db.rpc('entitlement_end', { p_customer: c.customer, p_at: c.at }));
+	} else if (c.do === 'end') ({ error } = await db.rpc('entitlement_end', { p_customer: c.customer, p_at: c.at, p_subscription: c.subscription }));
 	if (error) return new Response('could not store', { status: 500 });
 	return Response.json({ ok: true, did: c.do });
 });

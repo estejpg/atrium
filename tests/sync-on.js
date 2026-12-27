@@ -8,12 +8,12 @@
 	const saved = () => JSON.parse(localStorage.getItem('atrium.marks') ?? '{"marks":[],"removed":[]}');
 	const text = () => $('.sync')?.textContent ?? '';
 	const syncNow = async () => { $$('.sync .btn').find((b) => b.textContent.trim() === 'Sync now').click(); await wait(100); await until(() => !/Syncing/.test(text())); await wait(400); };
-	const ME = 'reader@example.com';
+	const EMAIL = 'reader@example.com', ME = 'reader-example-com'; // the pretend server's account id for that address
 
 	ok('the account box is there', await until(() => !!$('#sync-h')));
 	ok('it says it is a trial', /Trial mode/.test(text()), text());
 	const field = $('#sync-email');
-	field.value = ME; field.dispatchEvent(new Event('input', { bubbles: true }));
+	field.value = EMAIL; field.dispatchEvent(new Event('input', { bubbles: true }));
 	$('.sync form button[type=submit]').click();
 	ok('signing in', await until(() => /Signed in as/.test(text())), text());
 	ok('the first sync runs', await until(() => /Synced at/.test(text())), text());
@@ -47,7 +47,7 @@
 	ok('an older copy does not bring it back', !saved().marks.some((m) => m.id === 'other-note'));
 
 	// another reader's marks never arrive
-	server.push('someone-else@example.com', [other('not-mine', { kind: 'bookmark', target: { slug: 'john', c: 1, vs: [9] }, edited: now + 9 })]);
+	server.push('someone-else-example-com', [other('not-mine', { kind: 'bookmark', target: { slug: 'john', c: 1, vs: [9] }, edited: now + 9 })]);
 	await syncNow();
 	ok('another reader’s marks stay theirs', !saved().marks.some((m) => m.id === 'not-mine'));
 

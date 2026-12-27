@@ -47,8 +47,10 @@ export class MemoryBackend implements SyncBackend {
 	constructor(server = new MemoryServer(), pageSize = 500, rewind = 50) { this.server = server; this.pageSize = pageSize; this.rewind = rewind; }
 	async sendLink(email: string) {
 		if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new SyncError('That does not look like an email address.', 'refused');
-		this.who = { id: email.toLowerCase(), email };
+		this.who = { id: MemoryBackend.idFor(email), email };
 	}
+	/** A pretend account id from an email, safe in an address like a real one (reader@example.com: reader-example-com). */
+	static idFor(email: string) { return email.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
 	async takeLink() { return false; }
 	async account() { return this.who; }
 	async signOut() { this.who = null; }

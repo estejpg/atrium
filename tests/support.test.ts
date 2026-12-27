@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 /* The supporter checkout and the Stripe webhook's rules, in test mode. No network, no keys.
    Run with:  node --test tests/support.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
-import { change, signForTest, verifySignature, GRACE_DAYS, ONE_TIME_DAYS } from '../backend/supabase/functions/_shared/stripe.ts';
+import { apply, change, signForTest, verifySignature, GRACE_DAYS, ONE_TIME_DAYS, type Entitlement } from '../backend/supabase/functions/_shared/stripe.ts';
 import { checkoutUrl, supporting } from '../src/lib/support/checkout.ts';
 import { supportMode } from '../src/lib/flags.ts';
 import { MemoryBackend, MemoryServer } from '../src/lib/sync/memory.ts';
@@ -80,11 +80,18 @@ describe('webhook events', () => {
 	it('a paid invoice extends to the end of its period, with grace', () => {
 		const end = Date.parse('2027-01-26T00:00:00Z') / 1000;
 		assert.deepEqual(change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [{ period: { end: end - 100 } }, { period: { end } }] } })),
-			{ do: 'extend', customer: 'cus_1', until: new Date(end * 1000 + GRACE_DAYS * DAY).toISOString() });
+			{ do: 'extend', customer: 'cus_1', until: new Date(end * 1000 + GRACE_DAYS * DAY).toISOString(), subscription: null });
 	});
 	it('a cancelled subscription ends when it ended', () => {
 		const at = Date.parse('2027-02-01T00:00:00Z') / 1000;
-		assert.deepEqual(change(ev('customer.subscription.deleted', { customer: { id: 'cus_1' }, ended_at: at })), { do: 'end', customer: 'cus_1', at: new Date(at * 1000).toISOString() });
+		assert.deepEqual(change(ev('customer.subscription.deleted', { id: 'sub_1', customer: { id: 'cus_1' }, ended_at: at })), { do: 'end', customer: 'cus_1', at: new Date(at * 1000).toISOString(), subscription: 'sub_1' });
+	});
+	it('finds an invoice’s subscription in old and new API layouts', () => {
+		const line = (more: object) => ({ period: { end: 2e9 }, ...more });
+		const sub = (o: object) => (change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [line({})] }, ...o })) as { subscription: string | null }).subscription;
+		assert.equal(sub({ subscription: 'sub_a' }), 'sub_a');
+		assert.equal(sub({ parent: { subscription_details: { subscription: 'sub_b' } } }), 'sub_b');
+		assert.equal(sub({ lines: { data: [line({ parent: { subscription_item_details: { subscription: 'sub_c' } } })] } }), 'sub_c');
 	});
 	it('live-mode events are refused until going live is decided, and others are ignored', () => {
 		assert.equal(change(ev('invoice.paid', { customer: 'cus_1', lines: { data: [{ period: { end: 2e9 } }] } }, true)).do, 'ignore');
@@ -93,11 +100,56 @@ describe('webhook events', () => {
 	});
 });
 
+describe('sequences of webhook events', () => {
+	const t0 = Date.parse('2026-12-26T00:00:00Z');
+	const s = (days: number) => Math.floor((t0 + days * DAY) / 1000);
+	const ev = (type: string, object: object) => ({ type, livemode: false, data: { object } });
+	const run = (events: object[], start: Entitlement[] = []) => {
+		let rows = start, stored = true;
+		for (const e of events) ({ rows, stored } = apply(rows, change(e, { now: t0 })));
+		return { row: rows.find((r) => r.user === USER), stored };
+	};
+	const checkout = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', mode: 'subscription', payment_status: 'paid' });
+	const paid = (sub: string, endDays: number) => ev('invoice.paid', { customer: 'cus_1', subscription: sub, lines: { data: [{ period: { end: s(endDays) } }] } });
+	const cancelled = (sub: string, atDays: number) => ev('customer.subscription.deleted', { id: sub, customer: 'cus_1', ended_at: s(atDays) });
+	const until = (days: number) => new Date(s(days) * 1000 + GRACE_DAYS * DAY).toISOString();
+
+	it('subscribe, renew, cancel', () => {
+		const { row } = run([checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45)]);
+		assert.equal(row!.until, new Date(s(45) * 1000).toISOString());
+	});
+	it('an old subscription’s late cancellation does not end a newer one', () => {
+		// sub_1 cancelled, the reader subscribes again (sub_2), then Stripe delivers sub_1's cancellation again, late
+		const { row } = run([checkout, paid('sub_1', 30), cancelled('sub_1', 20), paid('sub_2', 120), cancelled('sub_1', 20)]);
+		assert.equal(row!.subscription, 'sub_2');
+		assert.equal(row!.until, until(120));
+	});
+	it('an old invoice delivered late does not change which subscription is paying', () => {
+		const { row } = run([checkout, paid('sub_2', 120), paid('sub_1', 30), cancelled('sub_1', 20)]);
+		assert.equal(row!.subscription, 'sub_2');
+		assert.equal(row!.until, until(120));
+	});
+	it('repeated events change nothing more', () => {
+		const once = run([checkout, paid('sub_1', 30)]).row;
+		const twice = run([checkout, paid('sub_1', 30), checkout, paid('sub_1', 30)]).row;
+		assert.deepEqual(twice, once);
+	});
+	it('an invoice before its checkout is refused, so Stripe retries it', () => {
+		assert.equal(run([paid('sub_1', 30)]).stored, false);
+		const { row } = run([paid('sub_1', 30), checkout, paid('sub_1', 30)]);
+		assert.equal(row!.until, until(30));
+	});
+	it('a cancellation never extends', () => {
+		const { row } = run([checkout, paid('sub_1', 30), cancelled('sub_1', 90)]);
+		assert.equal(row!.until, until(30));
+	});
+});
+
 describe('entitlement through a back-end', () => {
 	it('the page reads what the webhook wrote, for the signed-in reader only', async () => {
 		const s = new MemoryServer(), a = new MemoryBackend(s), b = new MemoryBackend(s);
 		await a.sendLink('a@example.com'); await b.sendLink('b@example.com');
-		s.supporters.set('a@example.com', '2027-12-26T00:00:00.000Z');
+		s.supporters.set(MemoryBackend.idFor('a@example.com'), '2027-12-26T00:00:00.000Z');
 		assert.deepEqual(await a.entitlement(), { supporterUntil: '2027-12-26T00:00:00.000Z' });
 		assert.deepEqual(await b.entitlement(), { supporterUntil: null });
 		await a.signOut();
