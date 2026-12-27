@@ -66,6 +66,9 @@ LATIN = str.maketrans({'α': 'a', 'β': 'b', 'ξ': 'c', 'δ': 'd', 'ε': 'e', '�
                        'Α': 'A', 'Β': 'B', 'Ξ': 'C', 'Δ': 'D', 'Ε': 'E', 'Φ': 'F', 'Γ': 'G', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Λ': 'L', 'Μ': 'M',
                        'Ν': 'N', 'Ο': 'O', 'Π': 'P', 'Ρ': 'R', 'Σ': 'S', 'Τ': 'T', 'Υ': 'U', 'Ω': 'V', 'Χ': 'X', 'Ψ': 'Y', 'Ζ': 'Z'})
 SCAN = 'https://archive.org/details/apostolicfathers0001kirs'
+# what the reading found in the print that the edition still leaves out
+UNKEPT = {'martyrdom-of-polycarp': 'Lake’s footnote to the title, that the title has no special support and that each manuscript gives its own, is not reproduced.'}
+SCAN2 = 'https://archive.org/details/apostolicfathers02lakeuoft'   # vol. II, University of Toronto copy: printed page N is image nN+9
 # Passages read against the scans of vol. I on 26 December 2026 (lib.sample, seed 1): (page, passage, printed page).
 SAMPLES = {
     '1-clement': [('4', 's6', 14), ('34', 's4', 64)],
@@ -81,6 +84,7 @@ FULL = {
     'barnabas': ('pp. 340–408', '27 December 2026'),
     'ignatius': ('pp. 172–276', '27 December 2026'),
     '1-clement': ('pp. 8–120', '27 December 2026'),
+    'martyrdom-of-polycarp': ('pp. 312–344', '27 December 2026'),
 }
 UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
 MARGIN = re.compile(r'^(?:\?\s*)?(?:[Cc]f\.\s*)?(?:(?:[IV]+\.?|[1-4])\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
@@ -260,6 +264,7 @@ def main(want):
                 'Marginal references stand where the transcription put them, which is near the line Lake prints them beside.']
         if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter'
                                + (' and then read against the page: ' if read_all else ', which leaves the transcriber’s own slips and has not been read against the page: ') + '; '.join(latins))
+        if read_all and wid in UNKEPT: gaps.append(UNKEPT[wid])
         if read_all: gaps.append('Lake’s marginal “?”, which marks a quotation whose source he could not name, is not reproduced where it stands alone.')
         if beta: gaps.append(f'{beta} note still holds Greek typed in Beta Code.' if beta == 1 else f'{beta} notes still hold Greek typed in Beta Code.')
         if not available(): gaps.append(UNREAD)
@@ -273,7 +278,7 @@ def main(want):
                 'licence': 'Greek text, US public domain; First1KGreek transcription and encoding, CC BY-SA 4.0',
                 'digital': f"First1KGreek {Path(w['file']).stem} at {COMMIT[:7]}",
                 'terms': 'Credit the First Thousand Years of Greek project and Perseus. This file and any changes to it go out under CC BY-SA 4.0.',
-                'proof': 'https://github.com/OpenGreekAndLatin/First1KGreek', 'sources': [sid] + (['lake-1912-scan'] if wid in SAMPLES else []),
+                'proof': 'https://github.com/OpenGreekAndLatin/First1KGreek', 'sources': [sid] + (['lake-1912-scan'] if wid in SAMPLES else []) + (['lake-vol2-scan'] if read_all and w['vol'] == VOL2 else []),
                 'status': 'held', 'gaps': gaps, 'checks': [],
             }],
         }
@@ -283,6 +288,13 @@ def main(want):
             source('lake-1912-scan', 'Lake 1912 · page scans', 'Page images of the first printing, read beside the Greek', VOL1,
                    '1912 printing, in the US public domain', SCAN + '/page/308/mode/1up', [],
                    note='Internet Archive item apostolicfathers0001kirs; printed page N is image nN+19 in vol. I. The same item is the printed witness of the English Didache I.1 (data/sources.json, didache-lake-1912-print).',
+                   status='checking')
+        if read_all and w['vol'] == VOL2:
+            source('lake-vol2-scan', 'Lake vol. II · page scans', 'Page images of an early Heinemann printing of vol. II, read beside the Greek',
+                   'Kirsopp Lake, The Apostolic Fathers, vol. II (London: Heinemann), University of Toronto copy',
+                   'Heinemann printing before 1929 (the Internet Archive dates the item 1912), in the US public domain', SCAN2 + '/page/n321/mode/1up', [],
+                   note='Internet Archive item apostolicfathers02lakeuoft, a University of Toronto copy; printed page N is image nN+9. '
+                        'The transcription names the 1917 printing; the Martyrdom was read against these pages, which give the same Greek page for page.',
                    status='checking')
         sections = sum(1 for p in pages for b in p['blocks'] if b['k'] == 'p')
         checked(wid, 'lake-grc', 'structure', 'First1KGreek chapters and sections', match=sections, of=sections, unit='sections',
@@ -299,7 +311,7 @@ def main(want):
         else:
             words = sum(len(re.sub(r'<[^>]+>', '', b['t']).split()) for p in pages for b in p['blocks'] if b['k'] == 'p')
             n = fix.count()
-            checked(wid, 'lake-grc', 'scan-full', f"Lake {1912 if w['vol'] == VOL1 else 1917}, {FULL[wid][0]}", SCAN, words, words, 'words',
+            checked(wid, 'lake-grc', 'scan-full', f"Lake {'1912' if w['vol'] == VOL1 else 'vol. II'}, {FULL[wid][0]}", SCAN if w['vol'] == VOL1 else SCAN2, words, words, 'words',
                     note=f'Every page read against its scan on {FULL[wid][1]}; {n["text"]} wording and punctuation corrections and {n["notes"]} note corrections, '
                          f'from the private corrections file (sha256 {fix.sha256[:12]}). One reader; see gaps.')
 
