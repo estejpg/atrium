@@ -88,6 +88,12 @@
 	await go(''); const lately = $$('[aria-label="Recently read"] a').map((a) => a.textContent).join();
 	ok('go-to lists the chapters read lately, once each, without this one', lately === 'John 1,John 2,John 3,John 4', lately);
 	await go(''); $$('[aria-label="Recently read"] a')[1].click(); ok('a chapter read lately opens', (await at('/john/2')) && !$('dialog.palette').open, location.pathname);
+	// a chapter that opens with a quotation mark has its initial too, with the mark kept before it
+	await go('isaiah 40'); $('dialog.palette input').form.requestSubmit(); await at('/isaiah/40'); await until(() => $('.text .vs'));
+	const ini = $('.text .ini'), first = ini?.closest('.vs');
+	ok('a chapter opening with a quotation mark has its initial', ini?.textContent === 'C' && first?.querySelector('.ini-q')?.textContent.trim() === '“' && /^omfort/.test(first?.querySelector('.w')?.textContent ?? '') && !$('.text .vn[data-v="1"]'), [ini?.textContent, first?.textContent.slice(0, 20)]);
+	const qr = first?.querySelector('.ini-q')?.getBoundingClientRect(), ir = ini?.getBoundingClientRect();
+	ok('and the mark sits before the initial, at its top', qr && ir && qr.right <= ir.left + 1 && Math.abs(qr.top - ir.top) < 30, qr && ir && [qr.right, ir.left, qr.top, ir.top]);
 	const errors = [], leaf = $('.leaf'); addEventListener('error', (e) => errors.push(e.message));
 	$$('.tree a').find((a) => a.textContent.trim() === 'Home').click(); await until(() => location.pathname === '/' && !leaf.isConnected);
 	leaf.dispatchEvent(new Event('scrollend')); await wait(60);
