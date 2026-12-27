@@ -62,14 +62,38 @@ alter table public.stripe_events enable row level security;        -- no policy:
 -- reader). A date already given becomes a 'legacy' grant, so recomputing from grants can't take it
 -- away; the customer moves to stripe_customers; the subscription becomes that reader's grant, so its
 -- renewals and cancellation still find them. Then the old columns go.
+-- The first draft didn't keep a subscription to one row, so two readers' rows can name the same one.
+-- That subscription is given to neither: each reader keeps their old date, and each row is noted in
+-- stripe_conflicts. Until someone decides, its invoices get 409 and are noted too.
+-- If an old row names a subscription that another reader already holds a grant for (possible only
+-- after a run that failed part way and went on, or old rows restored later), this step stops and
+-- changes nothing, because that grant would keep receiving the subscription's events. Run this file
+-- with psql -v ON_ERROR_STOP=1 (or --single-transaction), so that a stop also stops the file.
+-- support-preflight.sql lists both cases beforehand.
 do $$
+declare
+  held int;
 begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'entitlements' and column_name = 'stripe_subscription') then
+    select count(*) into held from public.entitlements e
+     where exists (select 1 from public.entitlement_grants g where g.source = e.stripe_subscription and g.user_id <> e.user_id and g.kind <> 'legacy');
+    if held > 0 then
+      raise exception 'support.sql stopped: % old row(s) name a subscription another reader already holds; nothing was changed. Run support-preflight.sql.', held;
+    end if;
+    create temporary table old_subscription on commit drop as
+      select e.user_id, e.stripe_subscription as source, count(*) over (partition by e.stripe_subscription) > 1 as shared
+        from public.entitlements e where e.stripe_subscription is not null;
+    insert into public.stripe_conflicts (user_id, detail)
+      select user_id, 'the old rows gave ' || source || ' to more than one reader; credited to nobody' from old_subscription where shared;
     insert into public.entitlement_grants (user_id, source, kind)
-      select user_id, stripe_subscription, 'subscription' from public.entitlements where stripe_subscription is not null
-      on conflict do nothing;
+      select user_id, source, 'subscription' from old_subscription where not shared
+      on conflict (user_id, source) do nothing;
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'entitlements' and column_name = 'stripe_customer') then
+    -- nothing is credited by customer, so a customer another reader already has is only noted
+    insert into public.stripe_conflicts (user_id, detail)
+      select e.user_id, 'the old row''s customer ' || e.stripe_customer || ' is already linked to another reader' from public.entitlements e
+       where exists (select 1 from public.stripe_customers c where c.customer = e.stripe_customer and c.user_id <> e.user_id);
     insert into public.stripe_customers (customer, user_id)
       select stripe_customer, user_id from public.entitlements where stripe_customer is not null
       on conflict (customer) do nothing;
@@ -141,8 +165,8 @@ begin
   if u is null then
     -- noted once per event, so that one Stripe stops retrying is still visible
     insert into public.stripe_conflicts (event, detail)
-      select p_event, 'no checkout has started ' || p_source || ' yet; Stripe was asked to retry'
-       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no checkout has started%');
+      select p_event, 'no reader is credited with ' || p_source || ' yet; Stripe was asked to retry'
+       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no reader is credited with%');
     return false;
   end if;
   perform public.lock_reader(u);
@@ -167,8 +191,8 @@ begin
   if u is null then
     -- noted once per event, so that one Stripe stops retrying is still visible
     insert into public.stripe_conflicts (event, detail)
-      select p_event, 'no checkout has started ' || p_source || ' yet; Stripe was asked to retry'
-       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no checkout has started%');
+      select p_event, 'no reader is credited with ' || p_source || ' yet; Stripe was asked to retry'
+       where not exists (select 1 from public.stripe_conflicts where event is not distinct from p_event and detail like 'no reader is credited with%');
     return false;
   end if;
   perform public.lock_reader(u);

@@ -28,6 +28,38 @@ check "the old subscription's renewal still finds its reader" "$(until_of $U)" "
 run -d t_support -f "$SQL"
 check "running the file again changes nothing" "$(until_of $U)" "2027-09-01"
 
+echo "== two first-draft rows naming one subscription (synthetic)"
+for order in A-B B-A; do
+  fresh
+  run -d t_support -c "insert into auth.users values ('$U'), ('$V')" \
+    -c "create table public.entitlements (user_id uuid primary key references auth.users, supporter_until timestamptz, stripe_customer text unique, stripe_subscription text, updated_at timestamptz not null default now())"
+  if [ $order = A-B ]; then rows="('$U','2027-02-01','cus_2','sub_1',now()), ('$V','2027-03-01','cus_1','sub_1',now())"; else rows="('$V','2027-03-01','cus_1','sub_1',now()), ('$U','2027-02-01','cus_2','sub_1',now())"; fi
+  run -d t_support -c "insert into public.entitlements values $rows"
+  check "$order: the preflight lists the subscription and both readers" "$(q -d t_support -f "$(dirname "$SQL")/support-preflight.sql" | cut -d'|' -f1,2 | sort -u | tr '\n' ' ')" "shared_old_rows|sub_1 "
+  run -d t_support -f "$SQL"
+  check "$order: neither reader is given the subscription" "$(q -d t_support -c "select count(*) from public.entitlement_grants where source = 'sub_1'")" "0"
+  check "$order: both old dates are kept" "$(until_of $U) $(until_of $V)" "2027-02-01 2027-03-01"
+  check "$order: each reader's row is noted for review" "$(q -d t_support -c "select count(distinct user_id) from public.stripe_conflicts where detail like 'the old rows gave sub_1%'")" "2"
+  check "$order: a later renewal is refused for retry, not given to either" "$(q -d t_support -c "select entitlement_extend('r1', 'cus_1', 'sub_1', '2027-09-01')")" "f"
+  run -d t_support -c "select entitlement_end('r2', 'cus_1', 'sub_1', '2027-01-15')"
+  check "$order: dates unchanged after the renewal and cancellation" "$(until_of $U) $(until_of $V)" "2027-02-01 2027-03-01"
+done
+
+echo "== an old row naming a subscription another reader already holds (synthetic: after a partial run)"
+fresh
+run -d t_support -c "insert into auth.users values ('$U'), ('$V')" \
+  -c "create table public.entitlements (user_id uuid primary key references auth.users, supporter_until timestamptz, stripe_customer text unique, stripe_subscription text, updated_at timestamptz not null default now())" \
+  -c "create table public.entitlement_grants (user_id uuid not null references auth.users on delete cascade, source text not null, kind text not null, paid_until timestamptz, ended_at timestamptz, primary key (user_id, source))" \
+  -c "create table public.stripe_customers (customer text primary key, user_id uuid not null references auth.users on delete cascade)" \
+  -c "insert into public.entitlement_grants values ('$U', 'sub_1', 'subscription', '2027-06-01', null)" \
+  -c "insert into public.stripe_customers values ('cus_1', '$U')" \
+  -c "insert into public.entitlements values ('$U', null, null, null, now()), ('$V', '2027-03-01', 'cus_1', 'sub_1', now())"
+check "the preflight lists the held subscription and the taken customer" "$(q -d t_support -f "$(dirname "$SQL")/support-preflight.sql" | cut -d'|' -f1,2 | tr '\n' ' ')" "already_held|sub_1 customer_taken|cus_1 "
+check "the file stops when run with ON_ERROR_STOP" "$(q -d t_support -f "$SQL" > /dev/null 2>&1; echo $?)" "3"
+check "...leaving the old rows in place" "$(q -d t_support -c "select count(*) from information_schema.columns where table_name = 'entitlements' and column_name = 'stripe_subscription'")" "1"
+check "...the existing grant untouched and nothing given to the old row's reader" "$(q -d t_support -c "select string_agg(user_id::text || ' ' || source, ',') from public.entitlement_grants" | sed "s/$U/A/")" "A sub_1"
+check "...and the new functions not yet created" "$(q -d t_support -c "select count(*) from pg_proc where proname = 'entitlement_extend' and pronargs = 4")" "0"
+
 echo "== sequences"
 fresh
 run -d t_support -c "insert into auth.users values ('$U'), ('$V')" -f "$SQL"
@@ -45,7 +77,7 @@ run -d t_support -c "select entitlement_link('e7', '$U', 'cus_A', 'cs_9', 'one_t
 check "an event id already handled is skipped" "$(until_of $U)" "2027-12-30"
 check "an invoice for a subscription no checkout started asks Stripe to retry" "$(q -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')")" "f"
 run -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')"
-check "...and is noted once, so it isn't lost silently if Stripe gives up" "$(q -d t_support -c "select count(*) from public.stripe_conflicts where detail like 'no checkout has started sub_x%'")" "1"
+check "...and is noted once, so it isn't lost silently if Stripe gives up" "$(q -d t_support -c "select count(*) from public.stripe_conflicts where detail like 'no reader is credited with sub_x%'")" "1"
 run -d t_support -c "select entitlement_link('e10', '$V', 'cus_A', 'sub_V', 'subscription', null)"
 check "a customer isn't moved to another account" "$(q -d t_support -c "select user_id from public.stripe_customers where customer = 'cus_A'")" "$U"
 check "readers can't call the functions" "$(q -d t_support -c "select has_function_privilege('authenticated', 'public.entitlement_extend(text,text,text,timestamptz)', 'execute')")" "f"
