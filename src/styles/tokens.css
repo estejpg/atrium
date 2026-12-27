@@ -31,13 +31,16 @@
 
 	--w-left: 267px; --w-right: 316px; --bar: 56px;
 }
-[data-theme='sepia'] {
-	--page: #f2e8d3; --field: #e6d9bd; --line: #d0bf9b; --rule: #33291c; --orn: #bfab82; --text: #33291c; --quiet: #63533a; --rubric: #96261a; --mark: #f6d27c; --kin: #e9d9ae; --scrim: rgb(58 46 32 / .32);
-	--hl-gold: #f7da88; --hl-green: #d6dfae; --hl-blue: #c8d8d8; --hl-rose: #f1c9b7; --hl-lilac: #decdd6;
-}
-[data-theme='dark'] {
-	--page: #131313; --field: #222221; --line: #373735; --rule: #6b6b67; --orn: #474744; --text: #e8e6df; --quiet: #a5a5a0; --rubric: #f28b7d; --mark: #5c4c17; --kin: #302f28; --scrim: rgb(0 0 0 / .5); color-scheme: dark;
-	--hl-gold: #4f4418; --hl-green: #29452b; --hl-blue: #213a4f; --hl-rose: #52292b; --hl-lilac: #3c3156;
+/* On paper every theme prints as light: black on white, with the one red. */
+@media screen {
+	[data-theme='sepia'] {
+		--page: #f2e8d3; --field: #e6d9bd; --line: #d0bf9b; --rule: #33291c; --orn: #bfab82; --text: #33291c; --quiet: #63533a; --rubric: #96261a; --mark: #f6d27c; --kin: #e9d9ae; --scrim: rgb(58 46 32 / .32);
+		--hl-gold: #f7da88; --hl-green: #d6dfae; --hl-blue: #c8d8d8; --hl-rose: #f1c9b7; --hl-lilac: #decdd6;
+	}
+	[data-theme='dark'] {
+		--page: #131313; --field: #222221; --line: #373735; --rule: #6b6b67; --orn: #474744; --text: #e8e6df; --quiet: #a5a5a0; --rubric: #f28b7d; --mark: #5c4c17; --kin: #302f28; --scrim: rgb(0 0 0 / .5); color-scheme: dark;
+		--hl-gold: #4f4418; --hl-green: #29452b; --hl-blue: #213a4f; --hl-rose: #52292b; --hl-lilac: #3c3156;
+	}
 }
 [data-face='garamond'] { --read: 'EB Garamond Text', 'Gentium Book Plus', 'Noto Serif Hebrew Variable', Georgia, serif; }
 [data-face='sans'] { --read: 'Source Sans 3', 'Gentium Book Plus', 'Noto Serif Hebrew Variable', sans-serif; }
