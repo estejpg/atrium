@@ -100,3 +100,48 @@ jobs:
 
       - name: Browser tests
         run: npm run test:browser
+
+  switched-on:
+    # The same build with accounts and sync switched on against the pretend server in the page
+    # (src/lib/flags.ts). Nothing is hosted and no request leaves the test server.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VITE_ATRIUM_SYNC: memory
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Cache source files
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: sources-${{ hashFiles('data/sources.json') }}
+
+      - run: npm ci
+
+      - run: npm run data
+
+      - run: npm run build
+
+      - name: Provide Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve the build
+        run: |
+          PORT=5397 node tests/serve.mjs &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5397/ > /dev/null && exit 0; sleep 1; done
+          exit 1
+
+      - name: Browser tests with sync switched on
+        run: PORT=5397 node tests/switched-on.cjs

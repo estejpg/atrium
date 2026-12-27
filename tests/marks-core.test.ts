@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 /* The rules for keeping marks, removals included. Needs nothing built.
    Run with:  node --test tests/marks-core.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
-import { KEEP_REMOVED, decode, encode, merge, prune, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
+import { KEEP_REMOVED, decode, encode, merge, prune, restamp, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
 
 type M = Stamped & { slug: string; c: number; vs: number[]; hue?: string; note?: string };
 const mark = (id: string, edited: number, more: Partial<M> = {}): M => ({ id, kind: 'note', slug: 'john', c: 1, vs: [1], note: 'words', made: 1, edited, ...more });
@@ -22,6 +22,19 @@ describe('tombstones', () => {
 		const now = KEEP_REMOVED * 3;
 		const kept = prune([tombstone(mark('old', 1), now - KEEP_REMOVED - 1), tombstone(mark('new', 1), now - 5)], now);
 		assert.deepEqual(ids(kept), ['new']);
+	});
+});
+
+describe('prune and restamp', () => {
+	it('keeps old tombstones that the hold names, and lets the rest go', () => {
+		const now = KEEP_REMOVED * 3, old = now - KEEP_REMOVED - 1;
+		const gone = [tombstone(mark('sent', 1), old), tombstone(mark('unsent', 1), old)];
+		assert.deepEqual(ids(prune(gone, now, undefined, (g) => g.id === 'unsent')), ['unsent']);
+	});
+	it('restamps only the named marks and tombstones', () => {
+		const r = restamp({ live: [mark('a', 5), mark('b', 5)], gone: [tombstone(mark('c', 1), 9)] }, ['a', 'c'], 100);
+		assert.deepEqual(r.live.map((m) => m.edited), [100, 5]);
+		assert.deepEqual([r.gone[0].edited, r.gone[0].deleted], [100, 100]);
 	});
 });
 
@@ -77,6 +90,19 @@ describe('merge', () => {
 		assert.deepEqual(ids(x.gone), ids(y.gone));
 		assert.deepEqual(ids(x.live), ['b']);
 		assert.deepEqual(ids(x.gone), ['a', 'c']);
+	});
+	it('on a tie keeps the copy here, unless told to take the incoming one', () => {
+		const here = { live: [mark('a', 10, { note: 'here' })], gone: [] as Removed[] };
+		const there = { live: [mark('a', 10, { note: 'there' })], gone: [] as Removed[] };
+		assert.equal((merge(here, there).live[0] as M).note, 'here');
+		const r = merge(here, there, { ties: 'incoming' });
+		assert.equal((r.live[0] as M).note, 'there');
+		assert.equal(r.updated, 1);
+		// the same copy again, keys in another order, is not an update
+		const again = merge(r, { live: [{ ...structuredClone(r.live[0]) }].map((m) => Object.fromEntries(Object.entries(m).reverse()) as M), gone: [] }, { ties: 'incoming' });
+		assert.deepEqual([again.updated, again.same], [0, 1]);
+		// a removal at the same time as an edit: the incoming one wins too
+		assert.deepEqual(ids(merge(here, { live: [], gone: [tombstone(mark('a', 10), 10)] }, { ties: 'incoming' }).gone), ['a']);
 	});
 	it('changes nothing it was given', () => {
 		const here = { live: [mark('a', 10)], gone: [] as Removed[] };
