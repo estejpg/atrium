@@ -60,4 +60,4 @@ Publication dates make these public domain in the United States. The digital fil
 | *Summa Contra Gentiles*, English | English Dominican Fathers, 1923–29 | Which digital copy |
 | Both Summas, Latin | Leonine text | The text is old; the best digital copy (Corpus Thomisticum) has its own terms, to be cleared |
 | *Didache* | Lightfoot, *Apostolic Fathers*, 1891, Greek and English | Which digital copy |
-| *Didache*, Greek | Lake 1912, vol. I, pp. 308–332, from First1KGreek (`tlg1311.tlg001.1st1K-grc1`) | Prepared and held: collated with the page scans, about sixty slips corrected. The transcription is CC BY-SA 4.0, allowed by the owner on 26 December 2026; it goes out under that licence with credit |
+| *Didache*, Greek | Lake 1912, vol. I, pp. 308–332, from First1KGreek (`tlg1311.tlg001.1st1K-grc1`) | Prepared and held: collated with the page scans, about seventy slips corrected; the corrections are kept privately (docs/LIBRARY.md). The transcription is CC BY-SA 4.0, allowed by the owner on 26 December 2026; it goes out under that licence with credit |

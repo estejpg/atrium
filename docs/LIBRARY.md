@@ -16,4 +16,20 @@ The TEI reader, OCR comparison, witness alignment and collation helpers are avai
 
 An importer may write a work whose editions are all `held` into `data/library/`, with its ledger entries in `data/library/sources/`. Git ignores both, the build never writes a held edition, and `pipeline/review.py` refuses any edition marked `published`. The first is the Didache in Greek, Lake 1912, from First1KGreek: `python3 pipeline/library/importers/didache.py` fetches the transcription, pins it, applies the corrections read on the page scans of pp. 308–332, and records a structure check and a full scan check. Its CC BY-SA 4.0 licence was allowed by the owner on 26 December 2026; it stays held until a second reader has checked the collation.
 
+### Corrections stay private
+
+The corrections read on the page scans are editorial work papers, so they are kept out of Git with the other source copies and logs. Each importer reads the pinned public transcription and applies the corrections from `private/corrections/<work>.json` (ignored by Git), or from the folder named by `ATRIUM_PRIVATE`; `pipeline/library/private.py` describes the format. Without that file an importer still runs: it writes the transcription as it stands, adds a gap that says so, and records no scan check, so the edition cannot pass for one that was read.
+
+The edition records what is needed to show a rebuild is faithful without publishing the corrections: `corrections` gives the private file's sha256 and the number of each kind of correction, `text_sha256` is the hash of the text written, and every check carries the `text_sha256` of the text it was made on.
+
+To rebuild the reader's text:
+
+1. Put the private corrections folder on the machine that builds, and point `ATRIUM_PRIVATE` at it (or place it at `private/`).
+2. Run the importers (`python3 pipeline/library/importers/didache.py`, `python3 pipeline/library/importers/lake.py`). `python3 pipeline/library/private.py` lists the files it found and their hashes.
+3. Compare the edition's `corrections.sha256` and `text_sha256` with the values recorded when it was checked. Equal hashes mean the same text, byte for byte.
+
+When an edition is released, the build needs its text but not the corrections. There are two ways, and choosing between them is part of releasing: build where the private folder is available (for example a private store read only by the release build), or keep the released text itself as the release file and check it against `text_sha256`. Either way, anyone can compare a released text with the public transcription and see where it differs, so keeping the tables private keeps the work papers private, not the readings themselves. Under CC BY-SA 4.0 the released text goes out under the same licence.
+
+Corrections committed before 27 December 2026 remain in the history of the branches that first carried them; nothing has been removed from that history.
+
 No release is enabled by this change.
