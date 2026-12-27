@@ -13,7 +13,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'pipeline' / 'vercel_ignore.py'
-GATE_KEYS = ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')
+GATE_KEYS = ('VERCEL', 'VERCEL_ENV', 'VERCEL_TARGET_ENV', 'VERCEL_GIT_COMMIT_REF', 'ATRIUM_PUBLIC')
 REFUSAL = 'Source review only. Distribution is awaiting editorial clearance.'
 SKIP, BUILD = 0, 1
 
@@ -71,6 +71,14 @@ class VercelIgnore(unittest.TestCase):
                                     env=clean_env(extra), capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b'Source review only', result.stderr)
+
+    def test_only_the_review_branch_preview_builds(self):
+        self.real_review()
+        ref = {'VERCEL': '1', 'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': 'review/reader-preview'}
+        self.assertEqual(run_script(self.tmp, clean_env(ref)).returncode, BUILD)
+        for extra in ({'VERCEL_ENV': 'production'}, {'VERCEL_GIT_COMMIT_REF': 'main'},
+                      {'ATRIUM_PUBLIC': '1'}, {'VERCEL_TARGET_ENV': 'staging'}):
+            self.assertEqual(run_script(self.tmp, clean_env({**ref, **extra})).returncode, SKIP)
 
     def test_builds_when_real_guard_passes_locally(self):
         self.real_review()

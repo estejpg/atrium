@@ -6,10 +6,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTICES = {'catechism-of-the-catholic-church', 'vatican-ii'}
+# The one branch whose Vercel Preview may build, for visual review by the owner. A Preview is
+# not editorial clearance: production, every other branch and ATRIUM_PUBLIC are still refused.
+REVIEW_PREVIEW = 'review/reader-preview'
+
+
+def review_preview():
+    return (os.getenv('VERCEL_ENV') == 'preview'
+            and os.getenv('VERCEL_TARGET_ENV', 'preview') == 'preview'
+            and os.getenv('VERCEL_GIT_COMMIT_REF') == REVIEW_PREVIEW
+            and not os.getenv('ATRIUM_PUBLIC'))
 
 
 def review(root=ROOT):
-    if any(os.getenv(k) for k in ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')):
+    if any(os.getenv(k) for k in ('VERCEL', 'VERCEL_ENV', 'ATRIUM_PUBLIC')) and not review_preview():
         raise SystemExit('Source review only. Distribution is awaiting editorial clearance.')
     if json.loads((root / 'src/lib/deuterocanon.json').read_text()) != []:
         raise SystemExit('Unreviewed Scripture additions')
