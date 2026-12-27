@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Runs docs/backend/support.sql against a THROWAWAY local Postgres and checks it. It never
+# connects anywhere but the socket you give it, and makes and drops its own databases.
+#   PGSOCK=/tmp/pgsock PGPORT=55432 PGUSER=tester tests/sql/support.sh [path/to/support.sql]
+set -uo pipefail   # not -e: every check runs and reports
+SQL="${1:-docs/backend/support.sql}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+: "${PGSOCK:?set PGSOCK to the local socket directory}" "${PGPORT:?}" "${PGUSER:?}"
+q() { PGOPTIONS="-c client_min_messages=warning" psql -h "$PGSOCK" -p "$PGPORT" -U "$PGUSER" -X -q -v ON_ERROR_STOP=1 -At "$@"; }
+run() { q "$@" > /dev/null || { echo "ERROR running: $*"; fail=1; }; }
+fail=0
+check() { if [ "$2" == "$3" ]; then echo "pass  $1"; else echo "FAIL  $1: got [$2], want [$3]"; fail=1; fi; }
+fresh() { run -d postgres -c "drop database if exists t_support" -c "create database t_support"; run -d t_support -f "$HERE/supabase-stub.sql"; }
+U=3f2b1c4d-1111-4222-8333-944445555666; V=9a9a9a9a-1111-4222-8333-944445555666
+until_of() { q -d t_support -c "select coalesce(to_char(supporter_until at time zone 'UTC','YYYY-MM-DD'),'none') from public.entitlements where user_id = '$1'"; }
+
+echo "== bringing over a row from the first draft"
+fresh
+run -d t_support -c "insert into auth.users values ('$U'), ('$V')" \
+  -c "create table public.entitlements (user_id uuid primary key references auth.users, supporter_until timestamptz, stripe_customer text unique, stripe_subscription text, updated_at timestamptz not null default now())" \
+  -c "insert into public.entitlements values ('$U', '2027-06-01', 'cus_old', 'sub_old', now())"
+run -d t_support -f "$SQL"
+check "an earlier supporter date survives the change" "$(until_of $U)" "2027-06-01"
+run -d t_support -c "select entitlement_link('evt_1', '$U', 'cus_new', 'cs_1', 'one_time', '2027-03-01')"
+check "and survives the next event, a shorter grant" "$(until_of $U)" "2027-06-01"
+run -d t_support -c "select entitlement_extend('evt_2', 'cus_old', 'sub_old', '2027-09-01')"
+check "the old customer still counts" "$(until_of $U)" "2027-09-01"
+run -d t_support -f "$SQL"
+check "running the file again changes nothing" "$(until_of $U)" "2027-09-01"
+
+echo "== sequences"
+fresh
+run -d t_support -c "insert into auth.users values ('$U'), ('$V')" -f "$SQL"
+run -d t_support -c "select entitlement_link('e1', '$U', 'cus_A', 'sub_A', 'subscription', null)" \
+  -c "select entitlement_link('e2', '$U', 'cus_B', 'sub_B', 'subscription', null)" \
+  -c "select entitlement_extend('e3', 'cus_A', 'sub_A', '2027-03-01')"
+check "two customers: the first one's invoice still counts" "$(until_of $U)" "2027-03-01"
+run -d t_support -c "select entitlement_extend('e4', 'cus_B', 'sub_B', '2027-05-01')" -c "select entitlement_end('e5', 'cus_B', 'sub_B', '2027-01-15')"
+check "the second one's cancellation counts and caps only its grant" "$(until_of $U)" "2027-03-01"
+run -d t_support -c "select entitlement_extend('e6', 'cus_B', 'sub_B', '2027-05-01')"
+check "an old invoice after the cancellation can't extend it" "$(until_of $U)" "2027-03-01"
+run -d t_support -c "select entitlement_link('e7', '$U', 'cus_A', 'cs_9', 'one_time', '2027-12-30')" -c "select entitlement_end('e8', 'cus_A', 'sub_A', '2027-01-10')"
+check "cancelling a subscription leaves a one-time grant alone" "$(until_of $U)" "2027-12-30"
+run -d t_support -c "select entitlement_link('e7', '$U', 'cus_A', 'cs_9', 'one_time', '2028-12-30')"
+check "an event id already handled is skipped" "$(until_of $U)" "2027-12-30"
+check "an invoice for an unknown customer asks Stripe to retry" "$(q -d t_support -c "select entitlement_extend('e9', 'cus_nobody', 'sub_x', '2027-03-01')")" "f"
+run -d t_support -c "select entitlement_link('e10', '$V', 'cus_A', 'sub_V', 'subscription', null)"
+check "a customer isn't moved to another account" "$(q -d t_support -c "select user_id from public.stripe_customers where customer = 'cus_A'")" "$U"
+check "readers can't call the functions" "$(q -d t_support -c "select has_function_privilege('authenticated', 'public.entitlement_extend(text,text,text,timestamptz)', 'execute')")" "f"
+run -d t_support -c "grant select on public.entitlements to authenticated"   # as Supabase grants by default
+check "readers see only their own row" "$(q -d t_support -c "set role authenticated" -c "set request.jwt.claim.sub = '$V'" -c "select string_agg(user_id::text, ',') from public.entitlements")" "$V"
+
+echo "== two events for one reader at the same moment"
+fresh
+run -d t_support -c "insert into auth.users values ('$U')" -f "$SQL"
+run -d t_support -c "select entitlement_link('c0', '$U', 'cus_1', null, null, null)"
+# the first holds its transaction open after writing a long subscription grant
+q -d t_support -c "begin" -c "select entitlement_extend('c1', 'cus_1', 'sub_1', '2027-12-01')" -c "select pg_sleep(3)" -c "commit" > /dev/null &
+sleep 1
+# the second writes a shorter one-time grant while the first is still open
+run -d t_support -c "select entitlement_link('c2', '$U', 'cus_1', 'cs_1', 'one_time', '2027-03-01')"
+wait
+check "the later end of both grants wins, whichever finishes first" "$(until_of $U)" "2027-12-01"
+check "both grants are stored" "$(q -d t_support -c "select count(*) from public.entitlement_grants where user_id = '$U'")" "2"
+# the same with two invoices for two subscriptions, which take no lock of their own before writing
+q -d t_support -c "begin" -c "select entitlement_extend('c3', 'cus_1', 'sub_2', '2028-06-01')" -c "select pg_sleep(3)" -c "commit" > /dev/null &
+sleep 1
+run -d t_support -c "select entitlement_extend('c4', 'cus_1', 'sub_3', '2027-04-01')"
+wait
+check "two invoices at once: the later end still wins" "$(until_of $U)" "2028-06-01"
+
+run -d postgres -c "drop database if exists t_support"
+exit $fail

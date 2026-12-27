@@ -68,14 +68,20 @@ describe('webhook events', () => {
 		assert.deepEqual(change(ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' })),
 			{ do: 'link', event: 'evt_1', user: USER, customer: 'cus_1', grant: { source: 'sub_1', kind: 'subscription', until: null, ended: null } });
 	});
-	it('a one-time payment is a year from the checkout’s own time, not from when it is handled', () => {
-		const c = change(ev('checkout.session.completed', { id: 'cs_1', created: t - 3600, client_reference_id: USER, customer: null, mode: 'payment', payment_status: 'paid' }));
-		assert.deepEqual(c, { do: 'link', event: 'evt_1', user: USER, customer: null, grant: { source: 'cs_1', kind: 'one_time', until: new Date((t - 3600) * 1000 + ONE_TIME_DAYS * DAY).toISOString(), ended: null } });
+	it('a one-time payment is a year from the event that says it was paid, not from the session or from handling', () => {
+		const c = change(ev('checkout.session.completed', { id: 'cs_1', created: t - 3 * 86400, client_reference_id: USER, customer: null, mode: 'payment', payment_status: 'paid' }));
+		assert.deepEqual(c, { do: 'link', event: 'evt_1', user: USER, customer: null, grant: { source: 'cs_1', kind: 'one_time', until: new Date(t * 1000 + ONE_TIME_DAYS * DAY).toISOString(), ended: null } });
 	});
-	it('a checkout with no account, or not paid, changes nothing', () => {
+	it('an unpaid checkout links the customer but grants nothing; a payment that clears later grants from then', () => {
+		assert.deepEqual(change(ev('checkout.session.completed', { id: 'cs_1', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'unpaid' })),
+			{ do: 'link', event: 'evt_1', user: USER, customer: 'cus_1', grant: null });
+		const later = change(ev('checkout.session.async_payment_succeeded', { id: 'cs_1', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'paid' }, { created: t + 3 * 86400 }));
+		assert.equal((later as { grant: { until: string } }).grant.until, new Date((t + 3 * 86400) * 1000 + ONE_TIME_DAYS * DAY).toISOString());
+		assert.equal(change(ev('checkout.session.async_payment_failed', { id: 'cs_1', client_reference_id: USER, mode: 'payment', payment_status: 'unpaid' })).do, 'ignore');
+	});
+	it('a checkout with no account changes nothing', () => {
 		assert.equal(change(ev('checkout.session.completed', { mode: 'payment', payment_status: 'paid' })).do, 'ignore');
 		assert.equal(change(ev('checkout.session.completed', { client_reference_id: 'not-a-uuid', payment_status: 'paid' })).do, 'ignore');
-		assert.equal(change(ev('checkout.session.completed', { client_reference_id: USER, payment_status: 'unpaid' })).do, 'ignore');
 	});
 	it('a paid invoice extends its subscription to the end of the period, with grace', () => {
 		const end = Date.parse('2027-01-26T00:00:00Z') / 1000;
@@ -148,6 +154,36 @@ describe('sequences of webhook events', () => {
 		assert.equal(apply([], change(paid('sub_1', 30))).stored, false);
 		assert.equal(run([paid('sub_1', 30), checkout]), graced(30));
 	});
+	it('a subscription paid by a bank debit: the unpaid checkout links the customer, so its invoice counts', () => {
+		const unpaid = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'unpaid' });
+		assert.equal(run([unpaid, paid('sub_1', 30, 3)]), graced(30));
+		assert.equal(run([paid('sub_1', 30, 3), unpaid]), graced(30));
+	});
+	it('a one-time payment that clears later counts from when it cleared, and one that fails grants nothing', () => {
+		const pending = ev('checkout.session.completed', { id: 'cs_9', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'unpaid' });
+		const cleared = ev('checkout.session.async_payment_succeeded', { id: 'cs_9', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'paid' }, 3);
+		const failed = ev('checkout.session.async_payment_failed', { id: 'cs_9', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'unpaid' }, 3);
+		assert.equal(run([pending, cleared]), day(3 + ONE_TIME_DAYS));
+		assert.equal(run([pending, failed]), null);
+	});
+	for (const order of ['first checkout first', 'second checkout first']) it(`two checkouts that made two customers, ${order}: both subscriptions keep counting`, () => {
+		const A = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_A', subscription: 'sub_A', mode: 'subscription', payment_status: 'paid' });
+		const B = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_B', subscription: 'sub_B', mode: 'subscription', payment_status: 'paid' }, 1);
+		const paidA = ev('invoice.paid', { customer: 'cus_A', subscription: 'sub_A', lines: { data: [{ period: { end: s(60) } }] } }, 30);
+		const paidB = ev('invoice.paid', { customer: 'cus_B', subscription: 'sub_B', lines: { data: [{ period: { end: s(31) } }] } }, 1);
+		const cancelB = ev('customer.subscription.deleted', { id: 'sub_B', customer: 'cus_B', ended_at: s(5) }, 5);
+		const links = order === 'first checkout first' ? [A, B] : [B, A];
+		assert.equal(run([...links, paidA, paidB, cancelB]), graced(60));
+		assert.equal(run([...links, paidB, cancelB]), day(5), 'sub_B’s cancellation is not stranded either');
+	});
+	it('a customer already linked to one account is not moved to another', () => {
+		const other = '9a9a9a9a-1111-4222-8333-944445555666';
+		const mine = ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1', mode: 'subscription', payment_status: 'paid' });
+		const theirs = ev('checkout.session.completed', { client_reference_id: other, customer: 'cus_1', subscription: 'sub_9', mode: 'subscription', payment_status: 'paid' });
+		let rows: Entitlement[] = [];
+		for (const e of [mine, theirs]) rows = apply(rows, change(e)).rows;
+		assert.deepEqual(rows.map((r) => [r.user, r.customers]), [[USER, ['cus_1']], [other, []]]);
+	});
 	it('the same events give the same result in every order, with every event repeated', () => {
 		const events = [checkout, paid('sub_1', 30), paid('sub_1', 60), cancelled('sub_1', 45), oneTime('cs_1', 2), paid('sub_2', 400), cancelled('sub_2', 380)];
 		const expected = run(events);
@@ -156,6 +192,22 @@ describe('sequences of webhook events', () => {
 		let count = 0;
 		for (const order of orders(events)) { assert.equal(run([...order, ...order.slice(0, 3)]), expected); count++; }
 		assert.equal(count, 5040);
+	});
+	it('…and so do two customers and a payment that clears later, in every order', () => {
+		const events = [
+			ev('checkout.session.completed', { id: 'cs_7', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'unpaid' }),
+			ev('checkout.session.async_payment_succeeded', { id: 'cs_7', client_reference_id: USER, customer: 'cus_1', mode: 'payment', payment_status: 'paid' }, 4),
+			checkout, paid('sub_1', 60), cancelled('sub_1', 45),
+			ev('checkout.session.completed', { client_reference_id: USER, customer: 'cus_B', subscription: 'sub_B', mode: 'subscription', payment_status: 'paid' }, 50),
+			ev('invoice.paid', { customer: 'cus_B', subscription: 'sub_B', lines: { data: [{ period: { end: s(400) } }] } }, 50)
+		];
+		const expected = run(events);
+		assert.equal(expected, graced(400));
+		const orders = (xs: object[]): object[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+		for (const order of orders(events)) assert.equal(run([...order, ...order.slice(0, 3)]), expected);
+		// without sub_B the one-time payment, cleared on day 4, is the latest
+		const without = events.slice(0, 5);
+		for (const order of orders(without)) assert.equal(run(order), day(4 + ONE_TIME_DAYS));
 	});
 });
 

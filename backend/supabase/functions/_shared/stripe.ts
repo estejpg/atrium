@@ -5,9 +5,12 @@
    1. The page sends a signed-in reader to a Stripe Payment Link with client_reference_id set
       to their account id. No server is needed to start a payment.
    2. Stripe calls the webhook. It checks Stripe's signature, then records a grant per payment:
-      - checkout.session.completed: links the account to the Stripe customer. A one-time
-        payment is a grant of ONE_TIME_DAYS from the checkout's own time, so handling the same
+      - checkout.session.completed: links the account to that checkout's Stripe customer (a
+        reader can have several), paid or not. If it is paid, a one-time payment is a grant of
+        ONE_TIME_DAYS from the time of the event that says it was paid, so handling the same
         event again, however late, gives the same date.
+      - checkout.session.async_payment_succeeded: a payment that cleared later (a bank debit,
+        for one): the one-time grant starts then. A failed one grants nothing.
       - invoice.paid: the subscription's grant runs to the end of the paid period, plus a few
         days' grace so a late renewal doesn't drop sync.
       - customer.subscription.deleted: that subscription's grant ends when it ended. Nothing
@@ -56,7 +59,7 @@ export async function signForTest(body: string, secret: string, t = Math.floor(D
 	return `t=${t},v1=${await hmac(secret, `${t}.${body}`)}`;
 }
 
-export type Grant = { source: string; kind: 'subscription' | 'one_time'; until: string | null; ended: string | null };
+export type Grant = { source: string; kind: 'subscription' | 'one_time' | 'legacy'; until: string | null; ended: string | null };
 export type Change =
 	| { do: 'link'; event: string | null; user: string; customer: string | null; grant: Grant | null }
 	| { do: 'extend'; event: string | null; customer: string; source: string; until: string }
@@ -80,12 +83,15 @@ export function change(event: any, opts: { live?: boolean } = {}): Change {
 	if (event.livemode && !opts.live) return { do: 'ignore', why: 'live-mode event while only test mode is accepted' };
 	const o = event.data?.object ?? {}, ev = str(event.id);
 	switch (event.type) {
-		case 'checkout.session.completed': {
+		case 'checkout.session.completed':
+		case 'checkout.session.async_payment_succeeded': {
 			const user = str(o.client_reference_id);
 			if (!user || !UUID.test(user)) return { do: 'ignore', why: 'no account on the checkout' };
-			if (o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return { do: 'ignore', why: 'not paid yet' };
+			const paid = o.payment_status === 'paid' || o.payment_status === 'no_payment_required';
 			if (o.mode === 'payment') {
-				const at = secs(o.created) ?? secs(event.created), source = id(o.id) ?? (ev && `event:${ev}`);
+				// dated from when Stripe says it was paid: this event's own time, the same on every delivery
+				const at = secs(event.created), source = id(o.id) ?? (ev && `event:${ev}`);
+				if (!paid) return { do: 'link', event: ev, user, customer: id(o.customer), grant: null };
 				if (!at || !source) return { do: 'ignore', why: 'a one-time payment with no time or id' };
 				return { do: 'link', event: ev, user, customer: id(o.customer), grant: { source, kind: 'one_time', until: iso(at * 1000 + ONE_TIME_DAYS * DAY), ended: null } };
 			}
@@ -111,8 +117,8 @@ export function change(event: any, opts: { live?: boolean } = {}): Change {
 	}
 }
 
-/** One reader: their Stripe customer and a grant per payment. */
-export type Entitlement = { user: string; customer: string | null; grants: Grant[] };
+/** One reader: every Stripe customer their checkouts made, and a grant per payment. */
+export type Entitlement = { user: string; customers: string[]; grants: Grant[] };
 
 const later = (a: string | null, z: string | null) => (!a ? z : !z ? a : a > z ? a : z);
 const earlier = (a: string | null, z: string | null) => (!a ? z : !z ? a : a < z ? a : z);
@@ -129,7 +135,7 @@ export const supporterUntil = (r: Entitlement | undefined) => (r ? r.grants.map(
  * result is the same in any order and however often an event comes.
  */
 export function apply(rows: Entitlement[], c: Change): { rows: Entitlement[]; stored: boolean } {
-	const next = rows.map((r) => ({ ...r, grants: r.grants.map((g) => ({ ...g })) }));
+	const next = rows.map((r) => ({ ...r, customers: [...r.customers], grants: r.grants.map((g) => ({ ...g })) }));
 	const grant = (r: Entitlement, source: string, kind: Grant['kind']) => {
 		let g = r.grants.find((x) => x.source === source);
 		if (!g) r.grants.push((g = { source, kind, until: null, ended: null }));
@@ -137,13 +143,14 @@ export function apply(rows: Entitlement[], c: Change): { rows: Entitlement[]; st
 	};
 	if (c.do === 'link') {
 		let r = next.find((x) => x.user === c.user);
-		if (!r) next.push((r = { user: c.user, customer: null, grants: [] }));
-		r.customer = c.customer ?? r.customer;
+		if (!r) next.push((r = { user: c.user, customers: [], grants: [] }));
+		// a customer belongs to the first account it was linked to; it is never moved
+		if (c.customer && !next.some((x) => x.customers.includes(c.customer!))) r.customers.push(c.customer);
 		if (c.grant) { const g = grant(r, c.grant.source, c.grant.kind); g.until = later(g.until, c.grant.until); g.ended = earlier(g.ended, c.grant.ended); }
 		return { rows: next, stored: true };
 	}
 	if (c.do === 'extend' || c.do === 'end') {
-		const r = next.find((x) => x.customer === c.customer);
+		const r = next.find((x) => x.customers.includes(c.customer));
 		if (!r) return { rows: next, stored: false };
 		const g = grant(r, c.source, 'subscription');
 		if (c.do === 'extend') g.until = later(g.until, c.until); else g.ended = earlier(g.ended, c.at);

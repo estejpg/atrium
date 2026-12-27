@@ -12,7 +12,8 @@ This is step 3 of the order of work in the back-end design (`docs/backend/ARCHIT
 
 | Event | What changes |
 | --- | --- |
-| `checkout.session.completed` | Links the account to the Stripe customer. A one-time payment is a grant of 365 days from the checkout's own time, so handling the same event again, however late, gives the same date. A subscription checkout names its subscription. |
+| `checkout.session.completed` | Links the account to that checkout's Stripe customer, paid or not. A reader can have several customers, because a Payment Link can make a new one for each checkout. If it is paid, a one-time payment is a grant of 365 days from this event's time (when Stripe says it was paid), so handling it again, however late, gives the same date. A subscription checkout names its subscription. |
+| `checkout.session.async_payment_succeeded` | A payment that cleared later, such as a bank debit: the one-time grant starts then. `…_async_payment_failed` grants nothing. |
 | `invoice.paid` | That subscription's grant runs to the end of the paid period, plus 3 days' grace for a late renewal. If no account has the customer yet, it answers 409 so Stripe retries later. |
 | `customer.subscription.deleted` | That subscription's grant ends when the subscription ended. Nothing delivered later for it, such as an old invoice sent again, can carry it past that, and other grants (a one-time payment, a newer subscription) are untouched. |
 | anything else, or any live-mode event | Ignored. |
@@ -21,7 +22,11 @@ The reader is a supporter until the latest end of their grants.
 
 **Event order.** Stripe can deliver an event more than once, late (it retries for up to three days), and in any order. Each grant only ever takes a later paid date or an earlier end, and every date comes from the event, never from when it is handled. So the same events give the same result in any order and any number of times: the tests run all 5,040 orders of seven events, each with repeats. Skipping a stored event id is a second guard, not the one the result depends on.
 
-**Policy this assumes (for Esteban to confirm):** a one-time payment counts for 365 days from the payment; a subscription counts to the end of each paid period plus 3 days; a cancellation ends only that subscription, at the time Stripe says it ended; refunds and disputes change nothing yet.
+**Policy this assumes, still open for Esteban:** a one-time payment counts for 365 days from when Stripe says it was paid (the other choice would be from when the checkout began, which for a bank debit can be days earlier); a subscription counts to the end of each paid period plus 3 days; a cancellation ends only that subscription, at the time Stripe says it ended; refunds and disputes change nothing yet.
+
+**In the database.** Each function first locks the reader's `entitlements` row, so two events for one reader run one after the other: without it, two invoices handled at the same moment could each recompute the date without the other's grant, and the second would overwrite the first (reproduced locally). A customer stays with the first account it was linked to. Running `support.sql` over the first draft keeps any date already given, as a `legacy` grant, and moves the old single customer into `stripe_customers`.
+
+**How the SQL was checked:** `tests/sql/support.sh` runs it on a throwaway local Postgres 16 with stand-ins for Supabase's roles and `auth` schema. It has not run on Supabase itself, through PostgREST, or with Supabase's own default grants.
 
 4. The page reads `entitlements.supporter_until` for the signed-in account and shows the date. Readers can only read their own row; only the webhook (with the service key) writes it.
 
@@ -54,7 +59,7 @@ To try the screens with no Stripe or server at all: `VITE_ATRIUM_SYNC=memory VIT
 
 1. In a Stripe account, in **test mode**: create a product "Atrium supporter" with a yearly or monthly price, and a Payment Link for it. Set its confirmation page to `https://<site>/notes?supported=1`.
 2. Run `sync.sql` and `support.sql` in the Supabase project (see SYNC.md).
-3. Add a test-mode webhook endpoint pointing at the function's address, for the three events above. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…` and `supabase functions deploy stripe-webhook --no-verify-jwt`.
+3. Add a test-mode webhook endpoint pointing at the function's address, for the events above (`checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `customer.subscription.deleted`). Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…` and `supabase functions deploy stripe-webhook --no-verify-jwt`.
 4. Build a preview with the sync and support variables, sign in, pay with card 4242 4242 4242 4242, and check that the date appears.
 
 ## Decisions for Esteban
