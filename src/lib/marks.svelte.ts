@@ -5,7 +5,8 @@
    A removed mark leaves a tombstone in `marks.gone`, so that the removal wins too (see marks-core.ts). */
 import { bySlug } from './bible.ts';
 import { say } from './study.svelte.ts';
-import { FORMAT, VERSION, decode, encode, merge as mergeCore, prune, tombstone, type Kind, type Removed } from './marks-core.ts';
+import { SYNC } from './flags.ts';
+import { FORMAT, VERSION, decode, encode, merge as mergeCore, prune as pruneCore, restamp as restampCore, tombstone, type Kind, type Removed } from './marks-core.ts';
 
 export type { Kind, Removed };
 export const HUES = [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['rose', 'Rose'], ['lilac', 'Lilac']] as const;
@@ -87,6 +88,11 @@ function write() {
 	try { localStorage.setItem(KEY, JSON.stringify(encode(everything(), tombstones()))); marks.saved = true; }
 	catch { if (marks.saved) say('Could not save on this device: its storage may be full or switched off'); marks.saved = false; }
 }
+/** With sync switched on, tombstones the server hasn't received are kept past the usual 180 days:
+ *  all of them until sync has loaded and can say which. With it off, nothing changes. */
+let holdRemoval: () => (g: Removed) => boolean = () => () => !!SYNC;
+export function holdRemovals(f: () => (g: Removed) => boolean) { holdRemoval = f; }
+const prune = (gone: Removed[], now: number) => pruneCore(gone, now, undefined, holdRemoval());
 const watchers = new Set<() => void>();
 /** Called after the reader changes their marks (not after a merge from sync). Returns a function that stops it. */
 export function onMarksChange(f: () => void) { watchers.add(f); return () => { watchers.delete(f); }; }
@@ -218,6 +224,13 @@ function mergeAll(x: All, revive = false, ties: 'here' | 'incoming' = 'here') {
 /* --- sync ------------------------------------------------------------------------------- */
 /** Every mark and tombstone as plain data, for sync to compare with what the server holds. */
 export const localMarks = () => ({ live: everything(), gone: tombstones() });
+/** Stamp these marks as edited now, so this device's copies are sent and win. For copies made while the clock was ahead. */
+export function restampMarks(ids: string[]) {
+	if (locked || !ids.length) return;
+	const r = restampCore<Mark | LibMark>({ live: everything(), gone: tombstones() }, ids, Date.now());
+	Object.assign(marks, split(r.live)); marks.gone = r.gone;
+	persist();
+}
 /** Bring in what sync pulled. Each row is checked as a file's would be; the newer edit wins, a newer removal takes a mark away. */
 export function mergeFromSync(x: { live: unknown[]; gone: unknown[] }) {
 	if (locked) return null;
