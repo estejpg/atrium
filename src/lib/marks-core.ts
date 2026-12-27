@@ -32,8 +32,18 @@ export function tombstone(m: Stamped & Record<string, unknown>, now: number): Re
 	return { ...rest, id: m.id, kind: m.kind, made: m.made, edited: at, deleted: at };
 }
 
-/** Tombstones older than `keep` are let go. */
-export const prune = (gone: Removed[], now: number, keep = KEEP_REMOVED) => gone.filter((g) => now - g.deleted <= keep);
+/** Tombstones older than `keep` are let go, except any that `hold` says must stay: with sync on,
+ *  one the server has not yet received, so a removal made offline is never forgotten unsent. */
+export const prune = (gone: Removed[], now: number, keep = KEEP_REMOVED, hold: (g: Removed) => boolean = () => false) =>
+	gone.filter((g) => now - g.deleted <= keep || hold(g));
+
+/** Stamp these marks and tombstones as edited now: for copies made with a clock that was ahead,
+ *  once the reader has chosen to send this device's version. Nothing else changes. */
+export function restamp<T extends Stamped>(x: Both<T>, ids: Iterable<string>, now: number): Both<T> {
+	const which = new Set(ids);
+	const at = (m: { id: string; edited: number }) => (which.has(m.id) ? now : m.edited);
+	return { live: x.live.map((m) => (which.has(m.id) ? { ...m, edited: at(m) } : m)), gone: x.gone.map((g) => (which.has(g.id) ? { ...g, edited: at(g), deleted: at(g) } : g)) };
+}
 
 export type Counts = { added: number; updated: number; removed: number; same: number };
 

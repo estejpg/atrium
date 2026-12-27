@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 /* The rules for keeping marks, removals included. Needs nothing built.
    Run with:  node --test tests/marks-core.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
-import { KEEP_REMOVED, decode, encode, merge, prune, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
+import { KEEP_REMOVED, decode, encode, merge, prune, restamp, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
 
 type M = Stamped & { slug: string; c: number; vs: number[]; hue?: string; note?: string };
 const mark = (id: string, edited: number, more: Partial<M> = {}): M => ({ id, kind: 'note', slug: 'john', c: 1, vs: [1], note: 'words', made: 1, edited, ...more });
@@ -22,6 +22,19 @@ describe('tombstones', () => {
 		const now = KEEP_REMOVED * 3;
 		const kept = prune([tombstone(mark('old', 1), now - KEEP_REMOVED - 1), tombstone(mark('new', 1), now - 5)], now);
 		assert.deepEqual(ids(kept), ['new']);
+	});
+});
+
+describe('prune and restamp', () => {
+	it('keeps old tombstones that the hold names, and lets the rest go', () => {
+		const now = KEEP_REMOVED * 3, old = now - KEEP_REMOVED - 1;
+		const gone = [tombstone(mark('sent', 1), old), tombstone(mark('unsent', 1), old)];
+		assert.deepEqual(ids(prune(gone, now, undefined, (g) => g.id === 'unsent')), ['unsent']);
+	});
+	it('restamps only the named marks and tombstones', () => {
+		const r = restamp({ live: [mark('a', 5), mark('b', 5)], gone: [tombstone(mark('c', 1), 9)] }, ['a', 'c'], 100);
+		assert.deepEqual(r.live.map((m) => m.edited), [100, 5]);
+		assert.deepEqual([r.gone[0].edited, r.gone[0].deleted], [100, 100]);
 	});
 });
 
