@@ -1,4 +1,6 @@
-"""Vercel Ignored Build Step: skip review-only builds until editorial clearance allows them.
+"""Vercel Ignored Build Step: skip the builds that review.py refuses, such as production.
+
+review.py lets a team-protected Preview build; it refuses production until editorial clearance.
 
 Vercel exit codes here are inverted relative to a normal guard: 0 skips the build
 (deployment becomes CANCELED, never published), 1 continues to the build (where
