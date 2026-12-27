@@ -77,9 +77,10 @@ SAMPLES = {
 # Works read in full against the printed page: (pages, date). What every reading showed is kept privately, in private/corrections/<work>.json (pipeline/library/private.py).
 FULL = {
     'polycarp-philippians': ('pp. 282–300', '27 December 2026'),
+    '2-clement': ('pp. 128–162', '27 December 2026'),
 }
 UNREAD = 'The corrections read on the printed page were not applied here (no private corrections folder): this is the transcription as it stands.'
-MARGIN = re.compile(r'^(?:[Cc]f\.\s*)?(?:[IV]+\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
+MARGIN = re.compile(r'^(?:\?\s*)?(?:[Cc]f\.\s*)?(?:(?:[IV]+|[1-4])\s*)?[A-Z][A-Za-z]*\.?,?\s*(?:\d|[ivxl]+\b)')
 BETA = re.compile(r'[a-z]+[/\\=)(]|[)(][a-z]')
 
 
@@ -255,6 +256,7 @@ def main(want):
                 'Marginal references stand where the transcription put them, which is near the line Lake prints them beside.']
         if latins: gaps.append('These sections survive only in Latin. The transcription typed the Latin on a Greek keyboard; it was turned back letter by letter'
                                + (' and then read against the page: ' if read_all else ', which leaves the transcriber’s own slips and has not been read against the page: ') + '; '.join(latins))
+        if read_all: gaps.append('Lake’s marginal “?”, which marks a quotation whose source he could not name, is not reproduced where it stands alone.')
         if beta: gaps.append(f'{beta} notes still hold Greek typed in Beta Code.')
         if not available(): gaps.append(UNREAD)
         if odd: gaps.append('Sections that do not run in order, as transcribed: ' + '; '.join(odd[:6]) + ('…' if len(odd) > 6 else ''))
