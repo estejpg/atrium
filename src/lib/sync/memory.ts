@@ -35,6 +35,8 @@ export class MemoryServer {
 		for (const mine of this.rows.values()) for (const [id, r] of mine) if (r.deleted !== null && r.deleted < this.now() - days * DAY) mine.delete(id);
 	}
 	commit() { this.held.splice(0).forEach((f) => f()); }
+	/** What deleting an account does: every row of it goes, tombstones included. */
+	deleteAccount(user: string) { this.rows.delete(user); }
 	pull(user: string, after: number, limit: number) {
 		return [...(this.rows.get(user)?.values() ?? [])].filter((r) => r.seen > after).sort((a, z) => a.seen - z.seen).slice(0, limit);
 	}

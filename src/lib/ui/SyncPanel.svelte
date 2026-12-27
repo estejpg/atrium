@@ -25,6 +25,7 @@
 				<button class="btn" onclick={sendAheadAsNow} disabled={account.busy}>Send as edited now</button>
 			</div>
 		{/if}
+		{#if account.pending && !account.ahead.length && !account.busy}<p class="quiet">{account.pending === 1 ? '1 change hasn’t' : `${account.pending} changes haven’t`} reached your account yet. {account.pending === 1 ? 'It stays' : 'They stay'} here and will be sent again.</p>{/if}
 		<button class="btn" onclick={syncNow} disabled={account.busy}>Sync now</button>
 		<button class="plain" onclick={signOut}>Sign out on this device</button>
 	{:else if account.sent}

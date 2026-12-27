@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
    and no network. Run with:  node --test tests/sync.test.ts   (or npm test) */
 import { describe, it } from 'node:test';
 import { merge, prune, restamp, tombstone, type Removed, type Stamped } from '../src/lib/marks-core.ts';
-import { syncOnce, fresh, outgoing, type SyncState } from '../src/lib/sync/engine.ts';
+import { syncOnce, fresh, outgoing, stateFor, type SyncState } from '../src/lib/sync/engine.ts';
 import { MemoryBackend, MemoryServer } from '../src/lib/sync/memory.ts';
 import { SupabaseBackend, type KV } from '../src/lib/sync/supabase.ts';
 import { fromWire, toWire } from '../src/lib/sync/wire.ts';
@@ -27,6 +27,84 @@ class Device {
 	notes() { return this.live.map((m) => `${m.id}:${m.note ?? m.hue}`).sort(); }
 }
 const two = async () => { const s = new MemoryServer(); const a = new Device(s), b = new Device(s); await a.backend.sendLink('reader@example.com'); await b.backend.sendLink('reader@example.com'); return { s, a, b }; };
+
+/** The older push_marks: stores the same way, but answers with a bare count, so nothing is named as refused. */
+class OldSqlBackend extends MemoryBackend { async push(rows: Parameters<MemoryBackend['push']>[0]) { await super.push(rows); return { refused: null }; } }
+
+describe('mixed versions and accounts', () => {
+	const NOW = 1_900_000_000_000, DAY = 86_400_000;
+	it('a new device against the older push_marks still retries a refused mark, and nothing else loops', async () => {
+		const s = new MemoryServer(); s.now = () => NOW;
+		const a = new Device(s), b = new Device(s);
+		a.backend = new OldSqlBackend(s, 3);
+		await a.backend.sendLink('reader@example.com'); await b.backend.sendLink('reader@example.com');
+		a.live.push(note('ok', NOW), note('ahead', NOW + 2 * DAY));
+		const r1 = await a.sync();
+		assert.deepEqual(r1.ahead, [], 'the older server can’t name it');
+		assert.deepEqual(outgoing(a, a.state.known).map((m) => m.id), ['ahead'], 'but the stored one came back in the pull, and the refused one did not');
+		s.now = () => NOW + 1.5 * DAY;
+		await a.sync(); await b.sync();
+		assert.deepEqual(b.notes(), ['ahead:words', 'ok:words']);
+		assert.deepEqual(outgoing(a, a.state.known), []);
+	});
+	it('a state saved before this change, or for another account, starts again from nothing', () => {
+		const older = { cursor: 'c', known: { ahead: 5 } };
+		assert.deepEqual(stateFor(older, 'u1'), fresh('u1'));
+		assert.deepEqual(stateFor({ ...fresh('u1'), cursor: 'c' }, 'u2'), fresh('u2'));
+		const mine = { ...fresh('u1'), cursor: 'c', known: { x: 1 } };
+		assert.equal(stateFor(mine, 'u1'), mine);
+		assert.deepEqual(stateFor(null, null), fresh(null));
+	});
+	it('a refused mark that an older version counted as held is sent once the new version starts', async () => {
+		const s = new MemoryServer(); s.now = () => NOW;
+		const a = new Device(s), b = new Device(s);
+		for (const d of [a, b]) await d.backend.sendLink('reader@example.com');
+		a.live.push(note('ahead', NOW + 2 * DAY));
+		a.state = { cursor: null, known: { ahead: NOW + 2 * DAY } } as unknown as SyncState; // what the old version saved
+		s.now = () => NOW + 1.5 * DAY;
+		a.state = stateFor(a.state, 'reader@example.com');
+		await a.sync(); await b.sync();
+		assert.deepEqual(b.notes(), ['ahead:words']);
+	});
+	it('signed out, a removal is kept, and sent on signing in again however much later', async () => {
+		const s = new MemoryServer(); let now = NOW; s.now = () => now;
+		const a = new Device(s), b = new Device(s);
+		for (const d of [a, b]) await d.backend.sendLink('reader@example.com');
+		a.live.push(note('X', now)); await a.sync(); await b.sync();
+		await a.backend.signOut(); a.state = stateFor(a.state, null);
+		a.remove('X', now + DAY);
+		now += 300 * DAY;
+		const known = a.state.known; // signed out: the state is fresh, so every tombstone is held
+		a.gone = prune(a.gone, now, undefined, (g) => known[g.id] !== g.edited);
+		assert.equal(a.gone.length, 1);
+		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, 'reader@example.com');
+		await a.sync(); await b.sync();
+		assert.deepEqual(b.notes(), []);
+	});
+	it('signing in to another account copies this device’s marks into it (a decision to make)', async () => {
+		const s = new MemoryServer(), a = new Device(s);
+		await a.backend.sendLink('first@example.com'); a.state = stateFor(a.state, 'first@example.com');
+		a.live.push(note('mine', 10)); await a.sync();
+		await a.backend.signOut(); await a.backend.sendLink('second@example.com'); a.state = stateFor(a.state, 'second@example.com');
+		await a.sync();
+		assert.deepEqual(s.pull('second@example.com', 0, 9).map((r) => r.id), ['mine']);
+	});
+	it('an account deleted and made again: the stale state would have left marks unsent; now they are sent', async () => {
+		const s = new MemoryServer(), a = new Device(s);
+		await a.backend.sendLink('reader@example.com'); a.state = stateFor(a.state, 'reader@example.com');
+		a.live.push(note('kept', 10)); a.gone.push(tombstone(note('removed', 5), 20)); await a.sync();
+		s.deleteAccount('reader@example.com');
+		// a real host gives the new account a new id; the pretend one keys on the address, so use another
+		await a.backend.sendLink('again@example.com');
+		const stale = { ...a.state, account: 'again@example.com' };
+		assert.deepEqual(outgoing(a, stale.known), [], 'with the old state nothing would be sent');
+		a.state = stateFor(a.state, 'again@example.com');
+		await a.sync();
+		const rows = s.pull('again@example.com', 0, 9).map((r) => r.id + (r.deleted ? '†' : '')).sort();
+		// the live mark is back, and so is the tombstone the device still held (a decision to make)
+		assert.deepEqual(rows, ['kept', 'removed†']);
+	});
+});
 
 describe('wire', () => {
 	it('round-trips Scripture and library marks, and tombstones without words', () => {
@@ -346,9 +424,9 @@ describe('Supabase back-end', () => {
 		const be = new SupabaseBackend({ url: 'https://x', key: 'k', redirect: 'https://r', store, fetch: f, pageSize: 2, now: () => 0 });
 		store.set('atrium.account', JSON.stringify({ access: 'a', refresh: 'r', expires: 9e15, user: null }));
 		assert.deepEqual(await be.push([toWire(note('a', 1)), toWire(note('b', 1)), toWire(note('c', 1))]), { refused: ['b', 'c'] });
-		// an older server that answers with a bare count refuses nothing it can name
+		// an older push_marks answers with a bare count: it can't say what it kept
 		const old = new SupabaseBackend({ url: 'https://x', key: 'k', redirect: 'https://r', store, fetch: (async () => new Response('3', { status: 200 })) as typeof fetch, now: () => 0 });
-		assert.deepEqual(await old.push([toWire(note('a', 1))]), { refused: [] });
+		assert.deepEqual(await old.push([toWire(note('a', 1))]), { refused: null });
 	});
 	it('a refused token reads as signed out; a lost connection as offline', async () => {
 		const { api, be } = make();
