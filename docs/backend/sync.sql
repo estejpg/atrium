@@ -26,14 +26,18 @@ create policy "own marks read" on public.marks for select using (user_id = auth.
 -- No insert, update or delete policy: rows change only through push_marks.
 
 -- Store a batch. For each id the later `edited` wins; an edit more than a day ahead of the
--- server's clock is dropped, so a device with a wrong clock cannot win every conflict.
+-- server's clock is refused, so a device with a wrong clock cannot win every conflict. The
+-- answer names the refused ids, so the device keeps sending them and can tell the reader:
+--   {"stored": <rows written>, "refused": [<ids more than a day ahead>]}
 -- security definer so it can write past the read-only policy; it writes only auth.uid()'s rows.
-create or replace function public.push_marks(ms jsonb) returns integer
+drop function if exists public.push_marks(jsonb);
+create or replace function public.push_marks(ms jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
   limit_ms bigint := (extract(epoch from now() + interval '1 day') * 1000)::bigint;
   n integer;
+  ahead jsonb;
 begin
   if me is null then raise exception 'not signed in' using errcode = '28000'; end if;
   if jsonb_typeof(ms) <> 'array' or jsonb_array_length(ms) > 1000 then raise exception 'bad batch' using errcode = '22023'; end if;
@@ -55,15 +59,15 @@ begin
     returning 1
   )
   select count(*) into n from stored;
-  return n;
+  select coalesce(jsonb_agg(distinct r.id), '[]'::jsonb) into ahead
+    from jsonb_to_recordset(ms) as r(id text, edited bigint) where r.edited >= limit_ms;
+  return jsonb_build_object('stored', n, 'refused', ahead);
 end $$;
 revoke all on function public.push_marks(jsonb) from public, anon;
 grant execute on function public.push_marks(jsonb) to authenticated;
 
--- Tombstones older than 400 days are no longer needed by any device (devices keep theirs 180).
--- Once a project exists, schedule it weekly with pg_cron.
-create or replace function public.prune_tombstones() returns void
-language sql security definer set search_path = public as $$
-  delete from public.marks where deleted is not null and deleted < (extract(epoch from now() - interval '400 days') * 1000)::bigint;
-$$;
-revoke all on function public.prune_tombstones() from public, anon, authenticated;
+-- Tombstones are kept for as long as the account exists. Each holds an id, a kind, a place and
+-- two times, no colour and no words. Deleting them after any fixed time would let a device that
+-- was offline longer, or that cleared its sync state, bring removed marks back to every device.
+-- They go only with the account (on delete cascade above).
+drop function if exists public.prune_tombstones();
