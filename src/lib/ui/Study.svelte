@@ -10,6 +10,7 @@
 	import { books, bySlug, cite, href, spans, verseTokens, verseText, inOriginal, langName, kwic, type Chapter, type Book } from '#lib/bible.ts';
 	import { crossRefs, word, bookText, type Word } from '#lib/data.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
+	import { draw } from '#lib/card.ts';
 	import { marks, find, toggleBookmark, paint, writeNote, notesNear, HUES, hueName, type Hue } from '#lib/marks.svelte.ts';
 
 	let { ch, book }: { ch: Chapter; book: Book } = $props();
@@ -39,6 +40,27 @@
 		const ref = cite(book, ch.c, vs);
 		const url = new URL(href(book.slug, ch.c, vs[0], vs.at(-1)), page.url.origin).href;
 		navigator.clipboard?.writeText(withLink ? url : `“${text}” ${ref} (${book.canon ? 'WEB Classic' : 'BSB'})`).then(() => say(withLink ? 'Link copied' : `${ref} copied`), () => say('Your browser did not allow copying'));
+	}
+
+	/** The chosen verses as a square picture: shared where the device can share a file, else saved. */
+	let making = $state(false);
+	async function image() {
+		if (making) return;
+		making = true;
+		try {
+			const text = vs.map((v) => (vs.length > 1 ? `${v} ` : '') + verseText(tokens.get(v) ?? [])).join(' ');
+			const blob = await draw({ text, ref: which, edition: book.canon ? 'World English Bible Classic' : 'Berean Standard Bible' });
+			const name = `${book.slug}-${ch.c}-${vs[0]}${vs.length > 1 ? `-${vs.at(-1)}` : ''}.png`, file = new File([blob], name, { type: 'image/png' });
+			if (navigator.canShare?.({ files: [file] })) {
+				try { await navigator.share({ files: [file], title: which }); return; }
+				catch (e) { if ((e as Error).name === 'AbortError') return; } // closed by the reader; any other refusal falls back to saving
+			}
+			const a = document.createElement('a');
+			a.href = URL.createObjectURL(file); a.download = name; a.click();
+			setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+			say(`Picture of ${which} saved`);
+		} catch { say('The picture could not be made'); }
+		finally { making = false; }
 	}
 
 	/* --- the reader's own marks ------------------------------------------------- */
@@ -143,6 +165,7 @@
 		<div class="acts">
 			<button class="btn" onclick={() => copy(false)}><Icon name="copy" size={14} />Copy</button>
 			<button class="btn" onclick={() => copy(true)}><Icon name="link" size={14} />Link</button>
+			<button class="btn" onclick={image} disabled={making} title="A square picture of {which} to share"><Icon name="download" size={14} />Picture</button>
 			<button class="btn" aria-pressed={!!bm} onclick={() => mark(() => toggleBookmark(book.slug, ch.c, vs), bm ? `Bookmark on ${which} removed` : `${which} bookmarked`)}><Icon name="bookmark" size={14} />{bm ? 'Bookmarked' : 'Bookmark'}</button>
 			{#if !writing}<button class="btn" onclick={() => { writing = true; tick().then(() => area?.focus()); }}><Icon name="note" size={14} />Note</button>{/if}
 			<div class="hues" role="radiogroup" aria-label="Highlight {which}">
