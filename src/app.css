@@ -138,6 +138,8 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .b.q1:has(> .vs > .ini) { padding-inline-start: 0; text-indent: 0; }
 .b.q1:has(> .vs > .ini) + .b.q2 { padding-inline-start: calc(100px + 3.2em); }
 .b.q1:has(> .vs > .ini) + .b.q1, .b.q1:has(> .vs > .ini) + .b.q2 + .b.q1 { padding-inline-start: calc(100px + 1.6em); margin-top: 0; }
+.b.q1:has(> .vs > .ini-q) + .b.q2 { padding-inline-start: calc(124px + 3.2em); }
+.b.q1:has(> .vs > .ini-q) + .b.q1, .b.q1:has(> .vs > .ini-q) + .b.q2 + .b.q1 { padding-inline-start: calc(124px + 1.6em); }
 .b.selah { text-align: end; font-style: italic; color: var(--quiet); }
 .b.inscription { text-align: center; font-variant-caps: small-caps; margin: .6em 0; }
 [dir='rtl'] > .chead, [dir='rtl'] .hd, [dir='rtl'] > .colophon { text-align: right; }
@@ -154,6 +156,8 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .fn { font: italic .66em/1 var(--serif); color: var(--quiet); padding: 3px 2px; cursor: help; vertical-align: .5em; }
 .ini { float: left; position: relative; width: 88px; height: 88px; margin: calc((3 * var(--size) * var(--lead) - 88px) / 2) 12px 0 0; background: var(--rubric); -webkit-mask: var(--m) center / 88px 88px no-repeat; mask: var(--m) center / 88px 88px no-repeat; text-indent: 0; shape-margin: 4px; }
 .ini span { position: absolute; opacity: 0; }
+/* The quotation mark that opens a chapter, before its initial: as wide as the indents below allow for (24px). */
+.ini-q { float: left; width: 24px; margin: calc((3 * var(--size) * var(--lead) - 88px) / 2) 0 0; font-size: 48px; line-height: .9; text-align: end; color: var(--rubric); }
 .fns { margin-top: calc(var(--size) * 1.4); font: calc(var(--size) * .82)/1.5 var(--read); border-top: 1px solid var(--line); break-inside: auto; }
 .fns li { break-inside: avoid; margin-bottom: 2px; }
 .fnl { color: var(--rubric); font-style: italic; }
@@ -211,6 +215,7 @@ main { min-width: 0; height: 100dvh; overflow-y: auto; }
 .par li { padding: 3px 0; } .par .quiet { display: block; font-size: var(--t1); }
 .study .acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .hint { flex-basis: 100%; font-size: var(--t1); }
+.report { flex-basis: 100%; font-size: var(--t1); margin-top: 2px; }
 .wlist { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -6px; }
 .wlist button { display: flex; flex-direction: column; padding: 3px 6px; text-align: start; }
 .wlist .g { font-size: var(--t3); line-height: 1.4; } .wlist .e { font-size: var(--t1); color: var(--quiet); max-width: 11em; }
@@ -434,11 +439,23 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--text); }
 }
 @media (max-width: 600px) { .prow { grid-template-columns: 1fr; gap: 4px; padding: .6em 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
+/* A chapter on paper: the text, its notes and its colophon, in two columns, without the interface or the reader's choice
+   of verse. The reader's own highlights, the initial and the red numbers print, which browsers leave out unless asked. */
+@page { margin: 16mm 15mm 18mm; }
 @media print {
 	body, .shell, main, .reader, .leaf, .paged .leaf { height: auto !important; overflow: visible !important; display: block; }
-	.left, .right, .bar, .pager, .turn, .side-toggle, .peek, .toast { display: none !important; }
-	.flow, .paged .flow { height: auto; columns: 2; max-width: none; font-size: 11pt; --size: 11pt; }
-	html { background: #fff; color: #000; }
+	.left, .right, .bar, .pager, .turn, .side-toggle, .peek, .toast, .skip, .nm, .reader::before, .reader::after { display: none !important; }
+	.reader, .reader.ornate { padding: 0; }
+	.leaf, .paged .leaf { margin: 0; width: auto; max-width: none; }
+	.flow, .paged .flow { height: auto; columns: 2; column-gap: 9mm; max-width: none; padding: 0; font-size: 11pt; --size: 11pt; }
+	.reader:not([data-view='en'], [data-view='or']) .flow { columns: 1; }
+	html, body { background: #fff; color: #000; }
+	.vs.sel, .prow.sel, .ilv.sel, .w.cur, .w.kin { background: none; box-shadow: none; text-decoration: none; }
+	.vn.sel span { background: none; color: var(--rubric); padding: 0; margin: 0; }
+	.vs.hl.sel { box-shadow: none; }
+	.ini, .ini-q, .rb, .vn, .cn, .hl, .vs.hl, .prow.hl, .ilv.hl { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	.b, .prow, .ilv { orphans: 2; widows: 2; }
+	.hd { break-after: avoid; }
 }
 .study .acts .hues, .study .acts .note-field, .study .acts .near { flex-basis: 100%; }
 .study .acts .hues { margin-top: 4px; }
