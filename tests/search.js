@@ -47,7 +47,8 @@
 	first.click();
 	ok('a result opens its passage', await until(() => location.pathname.startsWith('/bible/ezekiel/')), location.href);
 	await wait(800);
-	ok('with the verse chosen', $('.sh p')?.textContent === where && $$('.vn.sel').length === 1, [$('.sh p')?.textContent, where]);
+	// a verse 1 that opens with the initial (Ezekiel 2 does) has no number: the initial is marked as the current verse instead
+	ok('with the verse chosen', $('.sh p')?.textContent === where && $$('.vn.sel, .ini[aria-current]').length === 1, [$('.sh p')?.textContent, where]);
 	history.back();
 	ok('Back returns to the search', await until(() => location.pathname === '/search' && count() === n), [location.href, count()]);
 	ok('as it was', $('#q').value === '"son of man"' && $('.scope select').value === 'ezekiel');

@@ -27,6 +27,19 @@
 	const v = $('#v40').getBoundingClientRect(), f = $('.leaf').getBoundingClientRect();
 	ok('and its page is showing', v.left >= f.left - 2 && v.right <= f.right + 2, [v.left, f.left, f.right]);
 	key('Escape'); await wait(100); ok('Escape clears', !$('.lemma') && !$('.vs.sel') && !location.hash, location.hash);
+
+	// a word from the keyboard: the chosen verse's words share one tab stop; W or Tab goes in, the arrows move, Enter studies, Escape goes back
+	ok('no word is a button until a verse is chosen', !$('.w[role="button"]'), $$('.w[role="button"]').length);
+	$('.vn[data-v="3"]').click(); await wait(100);
+	const ws = () => $$('.w[role="button"]');
+	ok('the chosen verse’s words are buttons in one tab stop', ws().length > 3 && ws().every((x) => x.closest('.vs').dataset.vs === '3') && ws().filter((x) => x.tabIndex === 0).length === 1 && ws()[0].tabIndex === 0, [ws().length, ws().map((x) => x.tabIndex).join()]);
+	key('w'); await wait(100); ok('W goes to the first word', document.activeElement === ws()[0], document.activeElement?.textContent);
+	key('ArrowRight'); await wait(100); ok('→ goes to the next word and Tab will come back to it', document.activeElement === ws()[1] && ws()[1].tabIndex === 0 && ws()[0].tabIndex === -1 && location.pathname.endsWith('/john/1'), [document.activeElement?.textContent, location.pathname]);
+	key('Enter'); ok('Enter studies the word', (await until(() => $('.lemma'))) && document.activeElement === ws()[1] && ws()[1].classList.contains('cur') && ws()[1].getAttribute('aria-pressed') === 'true', $('.lemma')?.textContent);
+	key('Escape'); await wait(100); ok('Escape goes back to the verse number', !$('.lemma') && document.activeElement === $('.vn[data-v="3"]') && location.hash === '#3', [document.activeElement?.className, location.hash]);
+	key('w'); await wait(100); key('j'); await until(() => location.hash === '#4'); await wait(100);
+	ok('j from a word goes on to the next verse’s words', ws().length > 0 && ws().every((x) => x.closest('.vs').dataset.vs === '4') && document.activeElement === ws()[0], [location.hash, document.activeElement?.textContent]);
+	key('Escape'); await wait(100); key('Escape'); await wait(100); ok('and Escape twice lets it go', !location.hash && !ws().length, location.hash);
 	$('#v3').click(); await wait(100); $('.chs a[aria-label="John 3"]').click(); await at('/john/3'); await wait(700);
 	ok('a chosen verse stays in its own chapter', !$('.vs.sel') && !$('.vn.sel'), $$('.vn.sel').map((x) => x.textContent));
 	$('.chs a[aria-label="John 1"]').click(); await at('/john/1'); await wait(700);
@@ -49,11 +62,21 @@
 	$('.vn[data-v="3"]').click();
 	$('.vn[data-v="5"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true })); await wait(300);
 	ok('Shift-click takes a range', location.hash === '#3-5' && $('.sh p').textContent === 'John 1:3–5', [location.hash, $('.sh p').textContent]);
+	const rep = $('.right .report a') && new URL($('.right .report a').href);
+	ok('the chosen verses can be reported, with the passage filled in', rep?.pathname === '/estejpg/atrium/issues/new' && rep.searchParams.get('template') === 'wrong-word.yml' && rep.searchParams.get('where').includes('/bible/john/1#3-5') && rep.searchParams.get('where').includes('John 1:3–5') && /^3 Through Him/.test(rep.searchParams.get('shows')), rep && [...rep.searchParams].map((p) => p.join('=').slice(0, 60)));
 	ok('cross-references listed', await until(() => $$('.xrefs li').length > 3), $$('.xrefs li').length);
 	const few = $$('.xrefs li').length; $$('.chips button').find((b) => b.textContent === 'Expanded').click(); await wait(200);
 	ok('Expanded shows more', $$('.xrefs li').length > few, [few, $$('.xrefs li').length]);
 	$('.xrefs .ref').dispatchEvent(new MouseEvent('mouseenter')); ok('a reference previews its passage', await until(() => $('.peek .peek-text')?.textContent.length > 30), $('.peek')?.textContent);
 	$('.xrefs .ref').dispatchEvent(new MouseEvent('mouseleave')); await wait(400); ok('the preview leaves', !$('.peek'));
+	// a verse as a picture: with no way to share a file (as here), it is saved
+	const saved = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) saved.push({ name: this.download, href: this.href }); else click.call(this); };
+	$$('.right .btn').find((b) => b.textContent.trim() === 'Picture').click(); await until(() => saved.length);
+	HTMLAnchorElement.prototype.click = click;
+	const pic = saved[0] && (await (await fetch(saved[0].href)).blob());
+	ok('Picture saves a card of the chosen verses', saved[0]?.name === 'john-1-3-5.png' && pic?.type === 'image/png' && pic.size > 8000, [saved[0]?.name, pic?.size]);
+	const bmp = pic && (await createImageBitmap(pic));
+	ok('and the card is square', bmp?.width === 1080 && bmp?.height === 1080, bmp && [bmp.width, bmp.height]);
 	key('j'); await wait(100); ok('j goes to the next verse', location.hash === '#6', location.hash);
 
 	key('Escape'); const s0 = $('.leaf').scrollLeft; key('ArrowRight'); await wait(200); ok('→ turns the page', $('.leaf').scrollLeft > s0, $('.leaf').scrollLeft);
@@ -75,6 +98,12 @@
 	await go(''); const lately = $$('[aria-label="Recently read"] a').map((a) => a.textContent).join();
 	ok('go-to lists the chapters read lately, once each, without this one', lately === 'John 1,John 2,John 3,John 4', lately);
 	await go(''); $$('[aria-label="Recently read"] a')[1].click(); ok('a chapter read lately opens', (await at('/john/2')) && !$('dialog.palette').open, location.pathname);
+	// a chapter that opens with a quotation mark has its initial too, with the mark kept before it
+	await go('isaiah 40'); $('dialog.palette input').form.requestSubmit(); await at('/isaiah/40'); await until(() => $('.text .vs'));
+	const ini = $('.text .ini'), first = ini?.closest('.vs');
+	ok('a chapter opening with a quotation mark has its initial', ini?.textContent === 'C' && first?.querySelector('.ini-q')?.textContent.trim() === '“' && /^omfort/.test(first?.querySelector('.w')?.textContent ?? '') && !$('.text .vn[data-v="1"]'), [ini?.textContent, first?.textContent.slice(0, 20)]);
+	const qr = first?.querySelector('.ini-q')?.getBoundingClientRect(), ir = ini?.getBoundingClientRect();
+	ok('and the mark sits before the initial, at its top', qr && ir && qr.right <= ir.left + 1 && Math.abs(qr.top - ir.top) < 30, qr && ir && [qr.right, ir.left, qr.top, ir.top]);
 	const errors = [], leaf = $('.leaf'); addEventListener('error', (e) => errors.push(e.message));
 	$$('.tree a').find((a) => a.textContent.trim() === 'Home').click(); await until(() => location.pathname === '/' && !leaf.isConnected);
 	leaf.dispatchEvent(new Event('scrollend')); await wait(60);

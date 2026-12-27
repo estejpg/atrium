@@ -53,3 +53,50 @@ jobs:
 
       - name: Build the site
         run: npm run build
+
+      - name: Link previews in the finished pages
+        run: python3 -B tests/previews.py
+
+  browser:
+    # The reader, marks, search, Didache, Nestle notes and accessibility checks, in Chromium,
+    # against the finished build served by tests/serve.mjs with vercel.json's rules.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Cache source files
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: sources-${{ hashFiles('data/sources.json') }}
+
+      - run: npm ci
+
+      - run: npm run data
+
+      - run: npm run build
+
+      # The tests expect Playwright to be provided, not listed in package.json.
+      - name: Provide Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve the build
+        run: |
+          PORT=5396 node tests/serve.mjs &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5396/ > /dev/null && exit 0; sleep 1; done
+          exit 1
+
+      - name: Browser tests
+        run: npm run test:browser
